@@ -1,0 +1,357 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../lib/generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model acquisitions {
+  id             Int           @id @default(autoincrement())
+  project_id     Int?
+  fiscal_year    Int?
+  year_source    String
+  method         String?
+  contract_no    String?
+  received_date  String?
+  total_satang   BigInt
+  fund_source_id Int?
+  source_sheet   String
+  source_row     Int
+  photo          String?
+  fund_sources   fund_sources? @relation(fields: [fund_source_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  projects       projects?     @relation(fields: [project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  assets         assets[]
+
+  @@index([project_id], map: "acquisitions_project")
+  @@index([fund_source_id], map: "acquisitions_fund")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model asset_groups {
+  id           Int      @id @default(autoincrement())
+  kind         String
+  name         String
+  total_satang BigInt?
+  source_sheet String
+  source_row   Int
+  assets       assets[]
+}
+
+model asset_legacy_codes {
+  id       Int    @id @default(autoincrement())
+  asset_id Int
+  code     String
+  format   String
+  exact    Int    @default(1)
+  assets   assets @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([asset_id], map: "legacy_asset")
+  @@index([code], map: "legacy_code")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model asset_logs {
+  id         Int     @id @default(autoincrement())
+  asset_id   Int
+  text       String
+  types      String
+  years      String?
+  people     String?
+  source     String
+  source_ref String?
+  status     String  @default("none")
+  done_note  String?
+  done_by    String?
+  done_at    String?
+  created_by String
+  created_at String
+  assets     assets  @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([asset_id], map: "asset_logs_asset")
+  @@index([status], map: "asset_logs_status")
+}
+
+model asset_notes {
+  id       Int    @id @default(autoincrement())
+  asset_id Int
+  text     String
+  kind     String
+  assets   assets @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([asset_id], map: "asset_notes_asset")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model assets {
+  id                 Int                  @id @default(autoincrement())
+  asset_code         String               @unique
+  name               String
+  category_id        Int
+  org_unit_id        Int
+  shared_with        String?
+  location_id        Int?
+  location_raw       String?
+  custodian          String?
+  status             String
+  cost_satang        BigInt
+  cost_source        String
+  acquisition_id     Int?
+  group_id           Int?
+  piece_no           Int                  @default(1)
+  piece_count        Int                  @default(1)
+  unit_word          String?
+  source_sheet       String
+  source_row         Int
+  photo              String?
+  created_at         String               @default(dbgenerated("to_char((now() AT TIME ZONE 'UTC'::text), 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'::text)"))
+  asset_legacy_codes asset_legacy_codes[]
+  asset_logs         asset_logs[]
+  asset_notes        asset_notes[]
+  acquisitions       acquisitions?        @relation(fields: [acquisition_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  categories         categories           @relation(fields: [category_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  asset_groups       asset_groups?        @relation(fields: [group_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  locations          locations?           @relation(fields: [location_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  org_units          org_units            @relation(fields: [org_unit_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  data_issues        data_issues[]
+  disposal_cases     disposal_cases[]
+  inventory_checks   inventory_checks[]
+  movements          movements[]
+  repairs            repairs?
+
+  @@index([category_id], map: "assets_cat")
+  @@index([location_id], map: "assets_loc")
+  @@index([org_unit_id], map: "assets_org")
+  @@index([status], map: "assets_status")
+  @@index([acquisition_id], map: "assets_acq")
+  @@index([group_id], map: "assets_group")
+}
+
+model audit_log {
+  id        Int     @id @default(autoincrement())
+  at        String
+  actor     String
+  action    String
+  entity    String
+  entity_id Int?
+  detail    String?
+
+  @@index([entity, entity_id], map: "audit_log_entity")
+}
+
+model categories {
+  id         Int      @id @default(autoincrement())
+  code       String   @unique
+  name       String
+  short      String
+  life_years Int
+  assets     assets[]
+}
+
+model data_issues {
+  id       Int     @id @default(autoincrement())
+  sheet    String
+  row      Int
+  kind     String
+  message  String
+  asset_id Int?
+  assets   assets? @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([asset_id], map: "data_issues_asset")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model disposal_cases {
+  id               Int               @id @default(autoincrement())
+  asset_id         Int
+  stage            String
+  method           String?
+  reported_year    Int?
+  reason           String?
+  doc_ref          String?
+  committee_result String?
+  created_at       String
+  assets           assets            @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  disposal_events  disposal_events[]
+
+  @@index([asset_id], map: "disposal_cases_asset")
+}
+
+model disposal_events {
+  id             Int            @id @default(autoincrement())
+  case_id        Int
+  stage          String
+  actor          String
+  note           String?
+  at             String
+  disposal_cases disposal_cases @relation(fields: [case_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([case_id], map: "disposal_events_case")
+}
+
+model etl_stats {
+  key   String @id
+  value String
+}
+
+model fund_sources {
+  id           Int            @id @default(autoincrement())
+  code         String         @unique
+  name         String
+  confirmed    Int            @default(0)
+  acquisitions acquisitions[]
+  projects     projects[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model inventory_checks {
+  round_id         Int
+  asset_id         Int
+  result           String
+  photo            String?
+  lat              Float?
+  lng              Float?
+  checked_by       String
+  checked_at       String
+  note             String?
+  assets           assets           @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  inventory_rounds inventory_rounds @relation(fields: [round_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([round_id, asset_id])
+  @@index([asset_id], map: "inventory_checks_asset")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model inventory_rounds {
+  id               Int                @id @default(autoincrement())
+  name             String
+  fiscal_year      Int
+  status           String
+  created_at       String
+  inventory_checks inventory_checks[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model location_aliases {
+  raw         String     @id
+  location_id Int?
+  confidence  String
+  rows        Int        @default(0)
+  locations   locations? @relation(fields: [location_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([location_id], map: "location_aliases_location")
+}
+
+model location_names {
+  name        String    @id
+  location_id Int
+  locations   locations @relation(fields: [location_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([location_id], map: "location_names_location")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model locations {
+  id                                               Int                @id @default(autoincrement())
+  parent_id                                        Int?
+  level                                            String
+  name                                             String
+  path                                             String             @unique
+  number                                           String?
+  org_unit_id                                      Int?
+  named                                            Int                @default(0)
+  deleted_at                                       String?
+  merged_into                                      Int?
+  assets                                           assets[]
+  location_aliases                                 location_aliases[]
+  location_names                                   location_names[]
+  locations_locations_merged_intoTolocations       locations?         @relation("locations_merged_intoTolocations", fields: [merged_into], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  other_locations_locations_merged_intoTolocations locations[]        @relation("locations_merged_intoTolocations")
+  org_units                                        org_units?         @relation(fields: [org_unit_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  locations_locations_parent_idTolocations         locations?         @relation("locations_parent_idTolocations", fields: [parent_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  other_locations_locations_parent_idTolocations   locations[]        @relation("locations_parent_idTolocations")
+
+  @@index([parent_id], map: "locations_parent")
+  @@index([merged_into], map: "locations_merged_into")
+  @@index([org_unit_id], map: "locations_org")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model movements {
+  id               Int     @id @default(autoincrement())
+  asset_id         Int
+  kind             String
+  from_org_unit_id Int?
+  to_org_unit_id   Int?
+  from_location_id Int?
+  to_location_id   Int?
+  from_custodian   String?
+  to_custodian     String?
+  doc_ref          String?
+  note             String?
+  status           String
+  requested_by     String
+  decided_by       String?
+  created_at       String
+  decided_at       String?
+  assets           assets  @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([asset_id], map: "movements_asset")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model org_units {
+  id              Int         @id @default(autoincrement())
+  parent_id       Int?
+  level           String
+  code            String      @unique
+  name            String
+  abbr            String
+  assets          assets[]
+  locations       locations[]
+  org_units       org_units?  @relation("org_unitsToorg_units", fields: [parent_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  other_org_units org_units[] @relation("org_unitsToorg_units")
+
+  @@index([parent_id], map: "org_units_parent")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model projects {
+  id             Int            @id @default(autoincrement())
+  name           String
+  fiscal_year    Int?
+  fund_source_id Int?
+  method         String?
+  contract_no    String?
+  budget_satang  BigInt?
+  note           String?
+  source         String
+  sheets         String?
+  created_at     String
+  acquisitions   acquisitions[]
+  fund_sources   fund_sources?  @relation(fields: [fund_source_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([fund_source_id], map: "projects_fund")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model repairs {
+  id          Int     @id @default(autoincrement())
+  asset_id    Int     @unique(map: "repairs_one_open", where: raw("(result IS NULL)"))
+  symptom     String?
+  shop        String?
+  reported_by String
+  reported_at String
+  result      String?
+  cost_satang BigInt  @default(0)
+  note        String?
+  done_date   String?
+  done_by     String?
+  done_at     String?
+  assets      assets  @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([asset_id], map: "repairs_asset")
+}

@@ -1,0 +1,48 @@
+{
+  "name": "ksu-asset-demo-v2",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "เดโมระบบครุภัณฑ์รุ่นใหม่ ตามแบบร่างของอาจารย์ (ข้อมูลจริงจากไฟล์ ณ 29 ต.ค. 2569)",
+  "scripts": {
+    "etl": "node --import tsx etl/run.ts",
+    "db:empty": "node --import tsx etl/empty.ts",
+    "dev": "next dev --port 3200 --hostname 127.0.0.1",
+    "build": "prisma generate && next build",
+    "start": "next start --port 3200 --hostname 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "postinstall": "prisma generate",
+    "db:generate": "prisma generate",
+    "db:deploy": "prisma migrate deploy",
+    "db:status": "prisma migrate status"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.0",
+    "@prisma/client": "^7.10.0",
+    "dotenv": "^17.4.2",
+    "exceljs": "^4.4.0",
+    "lucide-react": "^1.73.0",
+    "next": "^16.4.6",
+    "pg": "^8.23.0",
+    "prisma": "^7.10.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.2.1",
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.2.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}

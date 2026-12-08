@@ -1,0 +1,25 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Sarabun', 'Noto Sans Thai', 'Leelawadee UI', system-ui, sans-serif;
+  --color-brand-50: #eef6ff;
+  --color-brand-100: #d9eaff;
+  --color-brand-600: #1d5fd6;
+  --color-brand-700: #184db0;
+  --color-brand-900: #10264f;
+}
+
+html,
+body {
+  background: #f5f7fb;
+  color: #0f172a;
+}
+body {
+  font-size: 15px;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+a {
+  text-underline-offset: 3px;
+}

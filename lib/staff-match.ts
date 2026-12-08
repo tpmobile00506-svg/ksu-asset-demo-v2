@@ -1,0 +1,106 @@
+// เทียบชิ้นที่อ่านจากไฟล์ของงานพัสดุ กับครุภัณฑ์ที่มีในระบบแล้ว (ฟังก์ชันล้วน ไม่แตะฐานข้อมูล)
+// ใช้ตอนเจ้าหน้าที่อัปโหลดไฟล์ "ครุภัณฑ์คงเหลือ" ทั้งไฟล์ซ้ำทุกปี: ของที่มีแล้วข้าม · ของใหม่นำเข้า · ที่ต่างแสดงให้ดูเฉยๆ ไม่แก้
+import type { RawSheet } from '../etl/read';
+import type { Piece } from '../etl/parse';
+
+// ไฟล์แบบของเจ้าหน้าที่: มีชีตที่หัวตาราง (ใน 12 แถวแรก) ขึ้นด้วย "ลำดับ | หมายเลขครุภัณฑ์"
+export const isStaffWorkbook = (sheets: RawSheet[]) =>
+  sheets.some(s => s.rows.slice(0, 12).some(r => /ลำดับ/.test(String(r.v[0] ?? '')) && /หมายเลข/.test(String(r.v[1] ?? ''))));
+
+export type Existing = {
+  id: number;
+  assetCode: string;
+  name: string;
+  cost: number;
+  status: string;
+  org: string;
+  locationRaw: string | null;
+  category: string;
+  sheet: string;
+  group: string; // "ชนิด|ชื่อ" ของโครงการ/ล็อต/ชุดที่อยู่ ('' = ไม่อยู่ในกลุ่ม)
+  exact: string[]; // หมายเลขเดิมรายชิ้น
+  loose: string[]; // หมายเลขเดิมแบบช่วงที่แตกรายชิ้นไม่ได้ (ทุกชิ้นในแถวใช้ข้อความเดียวกัน)
+};
+export type MatchHow = 'code' | 'range' | 'new-code' | 'sheet-name-price' | 'name-price';
+export type Match = { piece: Piece; asset: Existing | null; how: MatchHow | null };
+
+// หมายเลขใหม่ของระบบในไฟล์ (ไฟล์ที่ส่งออกจากเว็บ เอากลับมาอัปโหลด): "ENG-01-2560-0001" หรือ "ENG-01-2560-0001 ถึง ENG-01-2560-0028"
+const ENG = /ENG-\d{2}-\d{4}-(\d{4})/g;
+export function newCodesIn(code: string): string[] {
+  const found = [...code.matchAll(ENG)];
+  if (found.length === 1) return [found[0][0]];
+  if (found.length === 2 && found[0][0].slice(0, 12) === found[1][0].slice(0, 12)) {
+    const prefix = found[0][0].slice(0, 12);
+    const out: string[] = [];
+    for (let n = Number(found[0][1]); n <= Number(found[1][1]) && out.length < 5000; n++) out.push(prefix + String(n).padStart(4, '0'));
+    return out;
+  }
+  return found.map(f => f[0]);
+}
+
+export function matchPieces(pieces: Piece[], existing: Existing[]): Match[] {
+  const used = new Set<Existing>();
+  const index = (key: (a: Existing) => string[]) => {
+    const m = new Map<string, Existing[]>();
+    for (const a of existing) for (const k of key(a)) m.set(k, [...(m.get(k) ?? []), a]);
+    return m;
+  };
+  const byExact = index(a => a.exact);
+  const byLoose = index(a => a.loose);
+  const byNewCode = index(a => [a.assetCode]);
+  const noCode = existing.filter(a => !a.exact.length && !a.loose.length);
+  const bySheetSig = new Map<string, Existing[]>();
+  const bySig = new Map<string, Existing[]>();
+  for (const a of noCode) {
+    bySheetSig.set(`${a.sheet}|${a.name}|${a.cost}`, [...(bySheetSig.get(`${a.sheet}|${a.name}|${a.cost}`) ?? []), a]);
+    bySig.set(`${a.name}|${a.cost}`, [...(bySig.get(`${a.name}|${a.cost}`) ?? []), a]);
+  }
+  const take = (list: Existing[] | undefined) => {
+    const a = list?.find(x => !used.has(x));
+    if (a) used.add(a);
+    return a ?? null;
+  };
+  return pieces.map(p => {
+    // หมายเลขใหม่ของระบบ (ไฟล์ที่ส่งออกจากเว็บ): ชิ้นที่ n ของแถว = รหัสลำดับที่ n
+    const newCodes = newCodesIn(p.rowCode);
+    if (newCodes.length) {
+      const a = take(byNewCode.get(newCodes[Math.min(p.pieceNo, newCodes.length) - 1]));
+      return { piece: p, asset: a, how: a ? 'new-code' : null };
+    }
+    const exact = p.legacy.filter(l => l.exact && l.code).map(l => l.code);
+    const loose = p.legacy.filter(l => !l.exact && l.code).map(l => l.code);
+    for (const c of exact) {
+      const a = take(byExact.get(c)) ?? take(byLoose.get(c));
+      if (a) return { piece: p, asset: a, how: 'code' as const };
+    }
+    for (const c of loose) {
+      const a = take(byLoose.get(c)) ?? take(byExact.get(c));
+      if (a) return { piece: p, asset: a, how: 'range' as const };
+    }
+    if (exact.length || loose.length) return { piece: p, asset: null, how: null };
+    // ไม่มีหมายเลข: ชีตเดียวกัน + ชื่อ + ราคา · ไม่เจอค่อยดูชื่อ + ราคา (ของที่เพิ่มในเว็บ)
+    const a1 = take(bySheetSig.get(`${p.sheet}|${p.name}|${p.cost}`));
+    if (a1) return { piece: p, asset: a1, how: 'sheet-name-price' as const };
+    const a2 = take(bySig.get(`${p.name}|${p.cost}`));
+    return { piece: p, asset: a2, how: a2 ? ('name-price' as const) : null };
+  });
+}
+
+// ช่องที่ต่างกันระหว่างไฟล์กับระบบ (แสดงให้ดู ไม่แก้)
+export type DiffField = 'name' | 'cost' | 'branch' | 'location' | 'status' | 'category' | 'group';
+export function diffOf(p: Piece, a: Existing): { field: DiffField; system: string; file: string }[] {
+  const out: { field: DiffField; system: string; file: string }[] = [];
+  const add = (field: DiffField, system: unknown, file: unknown) => {
+    const s = String(system ?? '').trim();
+    const f = String(file ?? '').trim();
+    if (s !== f) out.push({ field, system: s, file: f });
+  };
+  add('name', a.name, p.name);
+  add('cost', a.cost, p.cost);
+  add('branch', a.org, p.branch ?? 'UNK');
+  add('location', a.locationRaw, p.locationRaw);
+  add('status', a.status, p.status);
+  add('category', a.category, p.category);
+  add('group', a.group, p.group ? `${p.group.kind}|${p.group.name}` : '');
+  return out;
+}

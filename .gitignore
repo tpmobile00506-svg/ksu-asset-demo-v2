@@ -1,0 +1,12 @@
+node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
+data/demo.db*
+data/uploads
+data/pgdata
+data/pg.log
+.env
+lib/generated
+# ไฟล์ Excel ของคณะ (ข้อมูลจริง) ไม่ขึ้น git
+data/source/

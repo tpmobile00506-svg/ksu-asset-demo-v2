@@ -1,0 +1,130 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Card, ErrorBanner, PageHeader, RealCode, btnGhost } from '@/components/ui';
+import { REAL_COLS, REAL_JOIN } from '@/lib/queries';
+import Scanner from '@/components/scanner';
+import { all, one } from '@/lib/db';
+import { n, pct, realCodeText } from '@/lib/format';
+import { canCheck, scopeSql, session } from '@/lib/session';
+import { closeRound } from '@/app/actions';
+
+export default async function Round({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; b?: string }> }) {
+  const id = Number((await params).id);
+  const { error, b } = await searchParams;
+  const round = await one<{ id: number; name: string; status: string }>('SELECT * FROM inventory_rounds WHERE id = ?', id);
+  if (!round) notFound();
+  const s = await session();
+  const scope = scopeSql(s);
+  // ความคืบหน้าแยกตามอาคาร (ระดับที่ 2 ของ path) — ตรวจนับตามห้องได้เพราะสถานที่มีโครงสร้างแล้ว
+  const byBuilding = await all<{ building: string; total: number; checked: number; missing: number; damaged: number }>(
+    `SELECT COALESCE(substr(l.path, 3, strpos(substr(l.path, 3) || '/', '/') - 1), 'ยังไม่มีสถานที่มาตรฐาน') AS building,
+       COUNT(*) total, COUNT(k.asset_id) checked,
+       SUM(CASE WHEN k.result = 'missing' THEN 1 ELSE 0 END) missing, SUM(CASE WHEN k.result = 'damaged' THEN 1 ELSE 0 END) damaged
+     FROM assets a LEFT JOIN locations l ON l.id = a.location_id
+     LEFT JOIN inventory_checks k ON k.asset_id = a.id AND k.round_id = ?
+     WHERE a.status NOT IN ('disposed', 'converted') AND ${scope.sql}
+     GROUP BY building ORDER BY total DESC`,
+    id,
+    ...scope.params,
+  );
+  const total = byBuilding.reduce((t, x) => t + x.total, 0);
+  const checked = byBuilding.reduce((t, x) => t + x.checked, 0);
+  const todo = b
+    ? await all<{ id: number; asset_code: string; name: string; path: string | null; legacy: string | null; real_k: number | null; real_n: number | null }>(
+        `SELECT a.id, a.asset_code, a.name, l.path, ${REAL_COLS} FROM assets a LEFT JOIN locations l ON l.id = a.location_id ${REAL_JOIN}
+         WHERE a.status NOT IN ('disposed', 'converted') AND ${scope.sql}
+           AND COALESCE(substr(l.path, 3, strpos(substr(l.path, 3) || '/', '/') - 1), 'ยังไม่มีสถานที่มาตรฐาน') = ?
+           AND NOT EXISTS (SELECT 1 FROM inventory_checks k WHERE k.round_id = ? AND k.asset_id = a.id)
+         ORDER BY l.path, a.asset_code LIMIT 100`,
+        ...scope.params,
+        b,
+        id,
+      )
+    : [];
+  const recent = await all<any>(
+    `SELECT k.*, a.asset_code, a.name, ${REAL_COLS} FROM inventory_checks k JOIN assets a ON a.id = k.asset_id ${REAL_JOIN} WHERE k.round_id = ? ORDER BY k.checked_at DESC LIMIT 12`,
+    id,
+  );
+  return (
+    <>
+      <PageHeader
+        title={round!.name}
+        sub={`${round!.status === 'open' ? 'กำลังตรวจ' : 'ปิดรอบแล้ว'} · ตรวจแล้ว ${n(checked)} / ${n(total)} ชิ้น (${pct(checked, total)}%)`}
+        actions={
+          round!.status === 'open' &&
+          (s.role === 'faculty' || s.role === 'univ') && (
+            <form action={closeRound}>
+              <input type="hidden" name="id" value={id} />
+              <input type="hidden" name="back" value={`/inventory/${id}`} />
+              <button className={btnGhost}>ปิดรอบ</button>
+            </form>
+          )
+        }
+      />
+      <ErrorBanner error={error} />
+      <div className="grid gap-4 lg:grid-cols-5">
+        <div className="space-y-4 lg:col-span-2">
+          {/* บทบาทที่ดูอย่างเดียว (คนทั่วไป ผู้บริหาร หัวหน้าสาขา Admin) ไม่เห็นช่องสแกน · เซิร์ฟเวอร์เช็กซ้ำใน recordCheck */}
+          {round!.status === 'open' && canCheck(s) && (
+            <Card title="สแกนตรวจนับ (เปิดบนมือถือได้)">
+              <Scanner roundId={id} />
+            </Card>
+          )}
+          <Card title="ล่าสุด">
+            <ul className="space-y-1 text-sm">
+              {recent.map(r => (
+                <li key={r.asset_id} className="flex justify-between gap-2">
+                  <Link href={`/assets/${r.asset_id}`} className="truncate hover:text-brand-700">
+                    <span className="font-mono text-xs">{realCodeText(r.legacy, r.real_k, r.real_n, r.asset_code)}</span> {r.name}
+                  </Link>
+                  <span className={r.result === 'found' ? 'text-emerald-700' : r.result === 'missing' ? 'text-rose-700' : 'text-amber-700'}>
+                    {r.result === 'found' ? 'พบ' : r.result === 'missing' ? 'ไม่พบ' : 'ชำรุด'}
+                    {r.lat ? ' 📍' : ''}
+                    {r.photo ? ' 📷' : ''}
+                  </span>
+                </li>
+              ))}
+              {!recent.length && <li className="text-slate-500">ยังไม่มีผลตรวจ</li>}
+            </ul>
+          </Card>
+        </div>
+        <Card title="ความคืบหน้าตามอาคาร" className="lg:col-span-3">
+          <ul className="space-y-2.5">
+            {byBuilding.map(x => (
+              <li key={x.building}>
+                <Link href={`/inventory/${id}?b=${encodeURIComponent(x.building)}`} className="block rounded-lg p-1 hover:bg-slate-50">
+                  <div className="flex justify-between gap-2 text-sm">
+                    <span className={b === x.building ? 'font-semibold text-brand-700' : ''}>{x.building}</span>
+                    <span className="tabular text-slate-600">
+                      {n(x.checked)}/{n(x.total)}
+                      {x.missing > 0 && <span className="ml-1 text-rose-700">ไม่พบ {x.missing}</span>}
+                      {x.damaged > 0 && <span className="ml-1 text-amber-700">ชำรุด {x.damaged}</span>}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 rounded-full bg-slate-100">
+                    <div className="h-1.5 rounded-full bg-emerald-500" style={{ width: `${pct(x.checked, x.total)}%` }} />
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {b && (
+            <div className="mt-4 border-t border-slate-100 pt-3">
+              <div className="mb-2 text-sm font-semibold">ยังไม่ได้ตรวจใน {b} {todo.length === 100 && '(แสดง 100 ชิ้นแรก)'}</div>
+              <ul className="max-h-80 space-y-1 overflow-y-auto text-sm">
+                {todo.map(t => (
+                  <li key={t.id} className="flex justify-between gap-2">
+                    <Link href={`/assets/${t.id}`} className="truncate hover:text-brand-700">
+                      <span className="font-mono text-xs">{realCodeText(t.legacy, t.real_k, t.real_n, t.asset_code)}</span> {t.name}
+                    </Link>
+                    <span className="shrink-0 text-xs text-slate-500">{t.path?.split('/').slice(2).join(' › ')}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Card>
+      </div>
+    </>
+  );
+}
