@@ -2,6 +2,7 @@
 // ใช้ตอนเจ้าหน้าที่อัปโหลดไฟล์ "ครุภัณฑ์คงเหลือ" ทั้งไฟล์ซ้ำทุกปี: ของที่มีแล้วข้าม · ของใหม่นำเข้า · ที่ต่างแสดงให้ดูเฉยๆ ไม่แก้
 import type { RawSheet } from '../etl/read';
 import type { Piece } from '../etl/parse';
+import { expandSpan, sheetKind } from '../etl/rules';
 
 // ไฟล์แบบของเจ้าหน้าที่: มีชีตที่หัวตาราง (ใน 12 แถวแรก) ขึ้นด้วย "ลำดับ | หมายเลขครุภัณฑ์"
 export const isStaffWorkbook = (sheets: RawSheet[]) =>
@@ -15,6 +16,7 @@ export type Existing = {
   status: string;
   org: string;
   locationRaw: string | null;
+  place?: string; // สถานที่แบบที่ไฟล์ส่งออกจากระบบเขียน (ห้องมาตรฐาน) · ไฟล์ส่งออกที่เอากลับมานำเข้าจะได้ไม่ขึ้นว่าต่าง
   category: string;
   sheet: string;
   group: string; // "ชนิด|ชื่อ" ของโครงการ/ล็อต/ชุดที่อยู่ ('' = ไม่อยู่ในกลุ่ม)
@@ -77,6 +79,15 @@ export function matchPieces(pieces: Piece[], existing: Existing[]): Match[] {
       const a = take(byLoose.get(c)) ?? take(byExact.get(c));
       if (a) return { piece: p, asset: a, how: 'range' as const };
     }
+    // ไฟล์ที่ส่งออกจากระบบเขียนช่วงเป็น "หมายเลขชิ้นแรก ถึง หมายเลขชิ้นสุดท้าย" → แตกเป็นรายชิ้น แล้วหาด้วยหมายเลขของชิ้นที่ n
+    // (ระบบเก็บหมายเลขรายชิ้นไว้ · ถ้าไม่ทำ ไฟล์ส่งออกที่เอากลับมานำเข้าจะกลายเป็นของใหม่ซ้ำ 2 พันกว่าชิ้น · พบ 10 ธ.ค. 2569)
+    // อ่านจากข้อความในช่องหมายเลขตรงๆ เพราะตัวอ่านไฟล์อาจแตกช่วงแบบนี้ผิด (เช่น "วข.กส.35/1 3431-001-001 ถึง วข.กส.35/1 3431-001-002")
+    const span = expandSpan(p.rowCode, p.pieceCount);
+    if (span) {
+      // ชิ้นที่ n ใช้หมายเลขที่ n ก่อน · ไม่เจอค่อยใช้ชิ้นที่ยังเหลือในช่วงเดียวกัน (ไฟล์เดิมบางแถวเขียนหมายเลขซ้ำ เช่น 007 สองชิ้น ไม่มี 008)
+      const a = take(byExact.get(span[p.pieceNo - 1])) ?? span.reduce<Existing | null>((hit, c) => hit ?? take(byExact.get(c)), null);
+      if (a) return { piece: p, asset: a, how: 'range' as const };
+    }
     if (exact.length || loose.length) return { piece: p, asset: null, how: null };
     // ไม่มีหมายเลข: ชีตเดียวกัน + ชื่อ + ราคา · ไม่เจอค่อยดูชื่อ + ราคา (ของที่เพิ่มในเว็บ)
     const a1 = take(bySheetSig.get(`${p.sheet}|${p.name}|${p.cost}`));
@@ -88,7 +99,8 @@ export function matchPieces(pieces: Piece[], existing: Existing[]): Match[] {
 
 // ช่องที่ต่างกันระหว่างไฟล์กับระบบ (แสดงให้ดู ไม่แก้)
 export type DiffField = 'name' | 'cost' | 'branch' | 'location' | 'status' | 'category' | 'group';
-export function diffOf(p: Piece, a: Existing): { field: DiffField; system: string; file: string }[] {
+// fromSystem: ไฟล์ที่ส่งออกจากระบบนี้เอง ไม่มีข้อมูลโครงการ/ชุด และสถานะ → ไม่นับว่าต่าง (ไม่งั้นขึ้นว่าต่างหลายพันแถว ทั้งที่ไม่ได้แก้อะไร)
+export function diffOf(p: Piece, a: Existing, opts: { fromSystem?: boolean } = {}): { field: DiffField; system: string; file: string }[] {
   const out: { field: DiffField; system: string; file: string }[] = [];
   const add = (field: DiffField, system: unknown, file: unknown) => {
     const s = String(system ?? '').trim();
@@ -98,9 +110,10 @@ export function diffOf(p: Piece, a: Existing): { field: DiffField; system: strin
   add('name', a.name, p.name);
   add('cost', a.cost, p.cost);
   add('branch', a.org, p.branch ?? 'UNK');
-  add('location', a.locationRaw, p.locationRaw);
-  add('status', a.status, p.status);
-  add('category', a.category, p.category);
-  add('group', a.group, p.group ? `${p.group.kind}|${p.group.name}` : '');
+  if (!(a.place && a.place.trim() === String(p.locationRaw ?? '').trim())) add('location', a.locationRaw, p.locationRaw);
+  if (!opts.fromSystem) add('status', a.status, p.status);
+  // ชีตชำรุดในไฟล์ส่งออก: ตัวอ่านไฟล์เดาหมวดจากชื่อรายการ (ไม่ได้อ่านคอลัมน์หมวด) → ไม่นับ ไม่งั้นขึ้นว่าหมวดต่างเป็นร้อยแถว
+  if (!(opts.fromSystem && sheetKind(p.sheet) === 'damaged')) add('category', a.category, p.category);
+  if (!opts.fromSystem) add('group', a.group, p.group ? `${p.group.kind}|${p.group.name}` : '');
   return out;
 }

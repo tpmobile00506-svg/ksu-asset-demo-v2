@@ -23,16 +23,17 @@ const items = [
 export default function Nav() {
   const path = usePathname();
   return (
-    <nav className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-col lg:overflow-visible lg:px-3">
+    // แบบเว็บหลัก: หน้าที่เปิดอยู่เป็นแถบน้ำเงินเต็ม #244fd7 · ไอคอนเทา (เปิดอยู่ = ฟ้าอ่อน) · แถวสูง 44px
+    <nav className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-3">
       {items.map(({ href, label, icon: Icon }) => {
         const on = href === '/' ? path === '/' : path.startsWith(href);
         return (
           <Link
             key={href}
             href={href}
-            className={`flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ${on ? 'bg-white/15 text-white' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}
+            className={`flex min-h-11 shrink-0 items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm transition-colors ${on ? 'bg-[#244fd7] font-semibold text-white' : 'text-slate-200 hover:bg-[#203659] hover:text-white'}`}
           >
-            <Icon size={17} />
+            <Icon size={18} className={on ? 'text-blue-200' : 'text-slate-400'} />
             {label}
           </Link>
         );

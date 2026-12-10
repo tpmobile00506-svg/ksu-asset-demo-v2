@@ -40,7 +40,7 @@ export default async function Dashboard() {
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card title="มูลค่าตามหน่วยงาน (สาขา/งาน)" className="lg:col-span-1">
           <Bars
-            rows={d.byOrg.map(r => ({ key: r.key, value: r.v, sub: `${n(r.n)} ชิ้น` }))}
+            rows={d.byOrg.map(r => ({ key: r.key, label: r.key === '?' ? 'ไม่ทราบสาขา' : undefined, value: r.v, sub: `${n(r.n)} ชิ้น` }))}
             format={m}
           />
         </Card>

@@ -1,12 +1,13 @@
 @import 'tailwindcss';
 
+/* หน้าตาตามเว็บหลัก (asset-manager): ฟอนต์ Leelawadee UI · เมนูข้างน้ำเงินเข้ม · หัวเว็บสีกรมท่า · ปุ่มน้ำเงิน #2563eb */
 @theme {
-  --font-sans: 'Sarabun', 'Noto Sans Thai', 'Leelawadee UI', system-ui, sans-serif;
-  --color-brand-50: #eef6ff;
-  --color-brand-100: #d9eaff;
-  --color-brand-600: #1d5fd6;
-  --color-brand-700: #184db0;
-  --color-brand-900: #10264f;
+  --font-sans: 'Leelawadee UI', 'Tahoma', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-900: #101f3c;
 }
 
 html,
@@ -22,4 +23,99 @@ body {
 }
 a {
   text-underline-offset: 3px;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2.5px solid #7497ff;
+  outline-offset: 2px;
+}
+
+/* หัวตารางทุกหน้าแบบเว็บหลัก: พื้นเทาอ่อน ตัวหนาเล็ก · เขียนนอก @layer จึงทับคลาส Tailwind ของแต่ละหน้าได้ */
+main table thead {
+  background: rgb(248 250 252 / 0.7);
+}
+main table thead th {
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+/* ตารางที่เลื่อนในกรอบของตัวเอง (แบบเว็บหลัก): หัวตารางค้างอยู่บนสุด ไม่ต้องเลื่อนทั้งหน้าลงไปหาปุ่มเปลี่ยนหน้า */
+.table-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f8fafd;
+  box-shadow: inset 0 -1px 0 #e2e8f0;
+}
+/* แถวรวมท้ายตารางค้างไว้ด้านล่างกรอบ */
+.table-scroll tfoot td {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  box-shadow: inset 0 1px 0 #e2e8f0;
+}
+.table-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.table-scroll::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+.table-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+.table-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* แถบเลื่อนของทั้งหน้า: บาง โค้งมน สีอ่อนเข้ากับพื้นเว็บ ไม่มีปุ่มลูกศร (ผู้ใช้ถาม 10 ธ.ค. 2569) · ชี้แล้วเข้มขึ้น */
+html::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+html::-webkit-scrollbar-track {
+  background: #f5f7fb;
+}
+html::-webkit-scrollbar-thumb {
+  background: #c5cfdd;
+  border: 3px solid #f5f7fb;
+  border-radius: 999px;
+}
+html::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+html::-webkit-scrollbar-button {
+  display: none;
+}
+/* เมนูข้าง (พื้นน้ำเงินเข้ม): แถบเลื่อนบางสีจาง */
+.side-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.side-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.side-scroll::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.18);
+  border-radius: 999px;
+}
+.side-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgb(255 255 255 / 0.32);
+}
+/* Firefox ไม่รู้จัก ::-webkit-scrollbar ใช้แบบมาตรฐานแทน */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: #c5cfdd #f5f7fb;
+  }
+  .side-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  }
+  .table-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 #f1f5f9;
+  }
 }

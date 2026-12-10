@@ -17,10 +17,10 @@ type Props = {
 export default function RoleSwitcher({ role, branch, holder, roles, branches, holders }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const submit = () => form.current?.requestSubmit();
-  const select = 'rounded-lg border border-white/20 bg-white/10 px-2 py-1.5 text-sm text-white [&>option]:text-slate-900';
+  const select = 'h-8 rounded-lg border border-slate-700/50 bg-slate-800 px-2.5 text-xs text-slate-200 hover:bg-slate-700 [&>option]:bg-white [&>option]:text-slate-900';
   return (
     <form key={`${role}|${branch}|${holder}`} ref={form} action={setRole} className="flex flex-wrap items-center gap-2">
-      <span className="text-xs text-blue-100">ดูในฐานะ</span>
+      <span className="text-xs text-slate-400">ดูในฐานะ</span>
       <select name="role" defaultValue={role} onChange={submit} className={select} aria-label="บทบาท">
         {roles.map(r => (
           <option key={r.key} value={r.key}>

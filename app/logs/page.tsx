@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Search } from 'lucide-react';
-import { Card, ErrorBanner, PageHeader, Pager, Tag, btnGhost, btnPrimary, input } from '@/components/ui';
+import { Card, CountChip, ErrorBanner, PageHeader, ScrollCard, TablePager, Tag, btnGhost, btnPrimary, input } from '@/components/ui';
 import { LogMeta, TodoState, TypeChips } from '@/components/log-parts';
 import { LOG_TYPES } from '@/etl/note-types';
 import { logGroups, logSummary, type LogFilters } from '@/lib/log-queries';
@@ -19,6 +19,7 @@ export default async function Logs({ searchParams }: { searchParams: Promise<Log
     return `/logs${q ? `?${q}` : ''}`;
   };
   const here = qs({ page: f.page });
+  const pg = (p: number) => qs({ page: String(p) });
   const tab = (key: string | undefined, label: string, count: number) => (
     <Link
       href={qs({ status: key })}
@@ -99,10 +100,21 @@ export default async function Logs({ searchParams }: { searchParams: Promise<Log
         </form>
       </Card>
 
-      <p className="mb-2 text-sm text-slate-600">{n(r.total)} เรื่อง (ข้อความเดียวกันนับเป็น 1 เรื่อง)</p>
-      <div className="space-y-3">
+      <ScrollCard
+        title="รายการบันทึก"
+        meta={
+          <>
+            <CountChip>{n(r.total)} เรื่อง</CountChip>
+            <span className="text-[13px] text-slate-600">ข้อความเดียวกันนับเป็น 1 เรื่อง</span>
+          </>
+        }
+        tools={<TablePager compact page={r.page} pages={r.pages} total={r.total} size={30} href={pg} />}
+        footer={<TablePager page={r.page} pages={r.pages} total={r.total} size={30} unit="เรื่อง" href={pg} />}
+        resetKey={here}
+      >
+        <ul className="divide-y divide-slate-100">
         {r.groups.map((g, i) => (
-          <Card key={i}>
+          <li key={i} className="px-5 py-4 hover:bg-slate-50/60">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <TypeChips types={g.types} />
               <span className="text-xs text-slate-500">
@@ -135,11 +147,11 @@ export default async function Logs({ searchParams }: { searchParams: Promise<Log
                 {g.n > g.pieces.length && <span className="text-xs text-slate-500">… อีก {n(g.n - g.pieces.length)} ชิ้น</span>}
               </div>
             </details>
-          </Card>
+          </li>
         ))}
-        {r.groups.length === 0 && <Card>ไม่พบบันทึกตามตัวกรอง</Card>}
-      </div>
-      <Pager page={r.page} pages={r.pages} href={p => qs({ page: String(p) })} />
+        {r.groups.length === 0 && <li className="px-5 py-10 text-center text-sm text-slate-500">ไม่พบบันทึกตามตัวกรอง</li>}
+        </ul>
+      </ScrollCard>
     </>
   );
 }

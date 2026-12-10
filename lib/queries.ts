@@ -287,7 +287,7 @@ export async function stats<T = any>(key: string): Promise<T> {
   return r ? JSON.parse(r.value) : (null as T);
 }
 
-export const orgUnits = () => all<{ id: number; code: string; abbr: string; name: string; level: string }>("SELECT * FROM org_units WHERE level = 'branch' ORDER BY id");
+export const orgUnits = () => all<{ id: number; code: string; abbr: string; name: string; level: string }>("SELECT * FROM org_units WHERE level = 'branch' ORDER BY (code = 'UNK'), id");
 // ประเภทงบที่มีครุภัณฑ์อยู่จริง (ที่ยืนยันแล้วขึ้นก่อน)
 export const fundOptions = () =>
   all<{ code: string; name: string }>(

@@ -208,6 +208,24 @@ export function expandRange(code: string, quantity: number): string[] | null {
   return null;
 }
 
+// ช่วงแบบเขียนเต็มสองฝั่ง "หมายเลขชิ้นแรก ถึง หมายเลขชิ้นสุดท้าย" (แบบที่ไฟล์ส่งออกจากระบบเขียน)
+// เช่น "…-213-1(2) ถึง …-213-2(2)" / "…-199-1-23(23-23) ถึง …-199-23-23(23-23)"
+// สองฝั่งต้องเหมือนกันทุกตัว ต่างกันแค่ตัวเลขชุดเดียว และนับได้ตรงจำนวนชิ้นพอดี ไม่งั้นไม่แตก
+// ใช้ตอนจับคู่ไฟล์ที่นำเข้ากับของในระบบเท่านั้น (lib/staff-match) ไม่ได้ใช้ตอนอ่านไฟล์สร้างฐานข้อมูล
+export function expandSpan(code: string, quantity: number): string[] | null {
+  const side = (code ?? '').trim().replace(/\s+/g, ' ').split(/\s*ถึง\s*/);
+  if (side.length !== 2 || !side[0] || !side[1] || quantity < 2) return null; // หมายเลขเดิมบางแบบมีเว้นวรรค เช่น "วข.กส.35/1 3431-001-001"
+  const a = side[0].split(/(\d+)/);
+  const b = side[1].split(/(\d+)/);
+  if (a.length !== b.length) return null;
+  const diff = a.flatMap((x, i) => (x !== b[i] ? [i] : []));
+  if (diff.length !== 1 || diff[0] % 2 !== 1) return null; // ตำแหน่งคี่ของ split = ชุดตัวเลข
+  const at = diff[0];
+  const from = Number(a[at]);
+  if (Number(b[at]) - from + 1 !== quantity) return null;
+  return Array.from({ length: quantity }, (_, k) => a.map((x, j) => (j === at ? pad(from + k, a[at].length) : x)).join(''));
+}
+
 // ---------- สถานที่: ข้อความอิสระ → อาคาร > ชั้น > ห้อง ----------
 export type ParsedLocation = {
   building: string | null;

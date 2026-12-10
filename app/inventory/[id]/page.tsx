@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Card, ErrorBanner, PageHeader, RealCode, btnGhost } from '@/components/ui';
+import { Card, ErrorBanner, PageHeader, RealCode, btnGhost, btnSoft } from '@/components/ui';
 import { REAL_COLS, REAL_JOIN } from '@/lib/queries';
 import Scanner from '@/components/scanner';
 import { all, one } from '@/lib/db';
-import { n, pct, realCodeText } from '@/lib/format';
-import { canCheck, scopeSql, session } from '@/lib/session';
-import { closeRound } from '@/app/actions';
+import { fiscalYearOf, n, pct, realCodeText } from '@/lib/format';
+import { canCheck, canRequest, scopeSql, session } from '@/lib/session';
+import { closeRound, reportDamage } from '@/app/actions';
 
 export default async function Round({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; b?: string }> }) {
   const id = Number((await params).id);
@@ -41,6 +41,19 @@ export default async function Round({ params, searchParams }: { params: Promise<
         id,
       )
     : [];
+  // ตรวจนับแล้วพบชำรุด แต่ยังไม่ได้แจ้งชำรุด (สถานะยังเป็นใช้งาน/ไม่พบ ไม่มีเรื่องชำรุดค้าง)
+  // ผลตรวจนับไม่เปลี่ยนสถานะเอง เจ้าหน้าที่กดยืนยันทีละชิ้นถึงจะเข้าบัญชีชำรุด (ผู้ใช้เลือก 10 ธ.ค. 2569 · กันกดผิดตอนตรวจ)
+  const damaged = await all<{ asset_id: number; note: string | null; asset_code: string; name: string; repairing: boolean; legacy: string | null; real_k: number | null; real_n: number | null }>(
+    `SELECT k.asset_id, k.note, a.asset_code, a.name, (rp.id IS NOT NULL) AS repairing, ${REAL_COLS}
+     FROM inventory_checks k JOIN assets a ON a.id = k.asset_id ${REAL_JOIN}
+     LEFT JOIN repairs rp ON rp.asset_id = a.id AND rp.result IS NULL
+     WHERE k.round_id = ? AND k.result = 'damaged' AND a.status IN ('active', 'missing') AND ${scope.sql}
+       AND NOT EXISTS (SELECT 1 FROM disposal_cases d WHERE d.asset_id = a.id AND d.stage NOT IN ('disposed', 'cancelled'))
+     ORDER BY k.checked_at DESC`,
+    id,
+    ...scope.params,
+  );
+  const damageYear = fiscalYearOf(new Date());
   const recent = await all<any>(
     `SELECT k.*, a.asset_code, a.name, ${REAL_COLS} FROM inventory_checks k JOIN assets a ON a.id = k.asset_id ${REAL_JOIN} WHERE k.round_id = ? ORDER BY k.checked_at DESC LIMIT 12`,
     id,
@@ -70,6 +83,36 @@ export default async function Round({ params, searchParams }: { params: Promise<
               <Scanner roundId={id} />
             </Card>
           )}
+          {damaged.length > 0 && (
+            <Card title={`พบชำรุด · รอแจ้งชำรุด (${n(damaged.length)})`}>
+              <p className="mb-2 text-xs text-slate-600">
+                ผลตรวจนับยังไม่เปลี่ยนสถานะของ · {canRequest(s) ? `กด "แจ้งชำรุด" เพื่อยืนยัน ของจะเข้าบัญชีชำรุดปีงบ ${damageYear}` : 'ให้ผู้รับผิดชอบสาขาหรือเจ้าหน้าที่พัสดุยืนยัน'}
+              </p>
+              <ul className="table-scroll -mx-1 max-h-72 divide-y divide-slate-100 overflow-y-auto px-1 text-sm">
+                {damaged.map(x => (
+                  <li key={x.asset_id} className="flex items-center justify-between gap-2 py-2">
+                    <Link href={`/assets/${x.asset_id}`} className="min-w-0 hover:text-brand-700">
+                      <span className="font-mono text-xs">{realCodeText(x.legacy, x.real_k, x.real_n, x.asset_code)}</span> <span className="block truncate">{x.name}</span>
+                      {x.note && <span className="block truncate text-xs text-slate-500">{x.note}</span>}
+                    </Link>
+                    {x.repairing ? (
+                      <span className="shrink-0 text-xs text-orange-700">กำลังซ่อม</span>
+                    ) : (
+                      canRequest(s) && (
+                        <form action={reportDamage} className="shrink-0">
+                          <input type="hidden" name="asset_id" value={x.asset_id} />
+                          <input type="hidden" name="year" value={damageYear} />
+                          <input type="hidden" name="reason" value={`พบชำรุดตอนตรวจนับ ${round!.name}${x.note ? ` · ${x.note}` : ''}`} />
+                          <input type="hidden" name="back" value={`/inventory/${id}`} />
+                          <button className={btnSoft}>แจ้งชำรุด</button>
+                        </form>
+                      )
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           <Card title="ล่าสุด">
             <ul className="space-y-1 text-sm">
               {recent.map(r => (
@@ -89,7 +132,8 @@ export default async function Round({ params, searchParams }: { params: Promise<
           </Card>
         </div>
         <Card title="ความคืบหน้าตามอาคาร" className="lg:col-span-3">
-          <ul className="space-y-2.5">
+          {/* รายการอาคารเลื่อนในกรอบ กดอาคารแล้วรายการ "ยังไม่ได้ตรวจ" อยู่ใต้กรอบ เห็นได้ทันที ไม่ต้องเลื่อนหา */}
+          <ul className="table-scroll -mx-1 space-y-2.5 px-1 md:max-h-[min(48vh,480px)] md:overflow-y-auto">
             {byBuilding.map(x => (
               <li key={x.building}>
                 <Link href={`/inventory/${id}?b=${encodeURIComponent(x.building)}`} className="block rounded-lg p-1 hover:bg-slate-50">

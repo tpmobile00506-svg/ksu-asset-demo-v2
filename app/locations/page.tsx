@@ -73,7 +73,7 @@ export default async function Locations({ searchParams }: { searchParams: Promis
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
         <Card title="อาคาร" className="min-w-0">
-          <ul className="-mx-2 max-h-[65vh] overflow-y-auto text-sm">
+          <ul className="table-scroll -mx-2 max-h-[65vh] overflow-y-auto text-sm">
             {buildings.map(x => (
               <li key={x.id}>
                 <Link
@@ -105,7 +105,7 @@ export default async function Locations({ searchParams }: { searchParams: Promis
                 หน่วยงานที่ดูแล: {b.org_name ? <b className="text-slate-800">{b.org_abbr} · {b.org_name}</b> : <span className="text-amber-700">ยังไม่ได้ผูกสาขา</span>}
                 {b.number && <> · เลขอาคาร {b.number}</>} · {n(b.items)} ชิ้น
               </p>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
+              <div className="table-scroll -mx-1 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2 px-1 md:max-h-[65vh] md:overflow-y-auto">
                 {rooms.map(r => (
                   <Link
                     key={r.id}
@@ -143,7 +143,7 @@ export default async function Locations({ searchParams }: { searchParams: Promis
           ) : (
             <>
               {rid === 'none' && <p className="mb-2 text-xs text-slate-500">ของที่ไฟล์บอกแค่อาคาร (หรือแค่ชั้น) ไม่ได้บอกห้อง</p>}
-              <ul className="divide-y divide-slate-100 text-sm">
+              <ul className="table-scroll -mx-1 divide-y divide-slate-100 px-1 text-sm md:max-h-[65vh] md:overflow-y-auto">
                 {items.map(a => (
                   <li key={a.id} className="py-2">
                     <Link href={`/assets/${a.id}`} className="block hover:text-brand-700">

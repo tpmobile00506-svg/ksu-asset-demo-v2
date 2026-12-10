@@ -90,9 +90,10 @@ export default async function ManagePlaces({ searchParams }: { searchParams: Pro
       )}
 
       <Card title="อาคาร" className="mb-4" right={<span className="text-xs text-slate-500">{full ? 'ช่องหน่วยงานเติมให้ก่อนจากสาขาที่มีของในอาคารมากสุด เปลี่ยนได้' : 'เปลี่ยนหน่วยงานที่ดูแลไม่ได้ ให้เจ้าหน้าที่พัสดุเปลี่ยน'}</span>}>
-        <div className="overflow-x-auto">
+        {/* รายการอาคารยาว เลื่อนในกรอบ หัวแถวค้างไว้ (ผู้ใช้ขอ 10 ธ.ค. 2569 ไม่อยากเลื่อนทั้งหน้ายาว) */}
+        <div className="table-scroll -mx-1 overflow-x-auto px-1 md:max-h-[min(62vh,600px)] md:overflow-y-auto">
           <div className="min-w-[860px]">
-            <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_64px_minmax(0,1.3fr)_44px_56px_128px] items-center gap-2 border-b border-slate-200 pb-2 text-xs font-medium text-slate-500">
+            <div className="sticky top-0 z-[1] grid grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_64px_minmax(0,1.3fr)_44px_56px_128px] items-center gap-2 border-b border-slate-200 bg-white py-2 text-xs font-medium text-slate-500">
               <span>ชื่อที่เจอในไฟล์</span>
               <span>ชื่ออาคารจริง</span>
               <span>เลขอาคาร</span>
@@ -260,9 +261,9 @@ export default async function ManagePlaces({ searchParams }: { searchParams: Pro
               ห้องเหล่านี้ไฟล์บอกแค่ชื่อห้อง ไม่บอกอาคาร เช่น "ห้องปฏิบัติการAI 1" · เลือกอาคารที่ถูกแล้วกด "ย้าย" ของในห้องจะย้ายตามทั้งหมด
             </p>
           )}
-          <div className="overflow-x-auto">
+          <div className="table-scroll -mx-1 overflow-x-auto px-1 md:max-h-[min(62vh,600px)] md:overflow-y-auto">
             <div className={`${full ? 'min-w-[980px]' : 'max-w-2xl'} divide-y divide-slate-100`}>
-              <div className={`grid ${roomCols} gap-3 pb-2 text-xs font-medium text-slate-500`}>
+              <div className={`sticky top-0 z-[1] grid ${roomCols} gap-3 bg-white py-2 text-xs font-medium text-slate-500`}>
                 <span>ห้อง (แก้ชื่อ)</span>
                 {full && <span>ย้ายไปอาคารอื่น</span>}
                 {full && <span>ลบห้อง</span>}
@@ -355,7 +356,7 @@ export default async function ManagePlaces({ searchParams }: { searchParams: Pro
       {full && (
       <Card title={<span id="unmatched">ข้อความสถานที่ในไฟล์ที่ยังไม่รู้ว่าอยู่ไหน ({n(unmatched.length)})</span>}>
         <p className="mb-3 text-sm text-slate-600">เลือกอาคารหรือห้องให้ข้อความนี้ครั้งเดียว ของทุกชิ้นที่เขียนแบบนี้และยังไม่มีสถานที่จะย้ายตาม และไฟล์ที่นำเข้าครั้งต่อไประบบจะจำได้</p>
-        <div className="divide-y divide-slate-100">
+        <div className="table-scroll -mx-1 overflow-x-auto px-1 md:max-h-[min(62vh,600px)] md:overflow-y-auto divide-y divide-slate-100">
           {unmatched.map(u => (
             <form key={u.raw} action={assignAliasAction} className="grid gap-2 py-2 text-sm sm:grid-cols-[minmax(0,1.2fr)_70px_minmax(0,1.6fr)_auto] sm:items-center">
               {back('unmatched')}

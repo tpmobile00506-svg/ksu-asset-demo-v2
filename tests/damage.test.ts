@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { damageYearChoices, fiscalYearOf } from '../lib/format.ts';
+import { damageYearChoices, fiscalYearOf, statusText } from '../lib/format.ts';
 
 // ปีงบประมาณเริ่ม 1 ต.ค. · ค่าที่คาดหวังคิดด้วยมือ: ค.ศ. + 543 แล้ว +1 ถ้าเป็น ต.ค.–ธ.ค.
 test('ปีงบประมาณจากวันที่', () => {
@@ -23,4 +23,12 @@ test('ป้ายสั้นประเภทงบในตาราง', as
   assert.equal(fundShort('t:เงินบริจาค'), 'เงินบริจาค');
   assert.equal(fundShort('?'), null);
   assert.equal(fundShort(null), null);
+});
+
+// คอลัมน์ "สถานะ" ใน Excel ทะเบียน (10 ธ.ค. 2569): 1 แถว = 1 รายการจัดซื้อ อาจมีหลายชิ้นคนละสถานะ
+test('สถานะของแถวใน Excel: สถานะเดียวทั้งแถว / ปนกันบอกจำนวน', () => {
+  assert.equal(statusText({ active: 3 }), 'ใช้งาน');
+  assert.equal(statusText({ active: 0, damaged: 1 }), 'ชำรุด');
+  assert.equal(statusText({ active: 22, damaged: 1 }), 'ใช้งาน 22 · ชำรุด 1');
+  assert.equal(statusText({ active: 1, repair: 1, missing: 2 }), 'ใช้งาน 1 · กำลังซ่อม 1 · ไม่พบ 2');
 });

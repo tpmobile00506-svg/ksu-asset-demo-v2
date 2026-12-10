@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Card, PageHeader, Pager, RealCode, StatusBadge, btnGhost, btnPrimary, input } from '@/components/ui';
+import { Card, CountChip, PageHeader, RealCode, ScrollCard, StatusBadge, TablePager, btnGhost, btnPrimary, input } from '@/components/ui';
 import { categories, facetCounts, fundOptions, listAssets, listParam, orgUnits, placeLabel, registerCards, type Filters } from '@/lib/queries';
 import { RegisterCardsRow } from '@/components/register-cards';
 import { ActiveFilters, FacetChips, assetsHref, type ActiveTag } from '@/components/filter-chips';
@@ -124,14 +124,24 @@ export default async function Assets({ searchParams }: { searchParams: Promise<F
         </div>
         <ActiveFilters tags={tags} clearHref="/assets" />
       </Card>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
-        <span>
-          พบ <b className="tabular text-slate-900">{n(r.total)}</b> ชิ้น · ราคาทุนรวม <b className="tabular text-slate-900">{baht(r.value)}</b> บาท
-        </span>
-        <span className="text-xs">แบ่งหน้าที่ฐานข้อมูล ทีละ 50 ชิ้น (รองรับหลายหมื่นชิ้น)</span>
-      </div>
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full min-w-[860px] text-sm">
+      {/* ผลการค้นอยู่ในการ์ดเดียว (แบบเว็บหลัก): หัวการ์ดมีจำนวน + ปุ่มเปลี่ยนหน้า · ตารางเลื่อนในกรอบของตัวเอง หัวตารางค้างไว้
+          · ท้ายการ์ดมีปุ่มเปลี่ยนหน้าอีกชุด จึงไม่ต้องเลื่อนทั้งหน้าลงไปจนสุดเพื่อไปหน้าถัดไป (ผู้ใช้ติ 10 ธ.ค. 2569) */}
+      <ScrollCard
+        title="รายการครุภัณฑ์"
+        meta={
+          <>
+            <CountChip>{n(r.total)} ชิ้น</CountChip>
+            <span className="text-[13px] text-slate-600">
+              ราคาทุนรวม <b className="tabular text-slate-900">{baht(r.value)}</b> บาท
+            </span>
+          </>
+        }
+        tools={<TablePager compact page={r.page} pages={r.pages} total={r.total} size={50} href={qs} />}
+        footer={<TablePager page={r.page} pages={r.pages} total={r.total} size={50} unit="ชิ้น" href={qs} />}
+        resetKey={qs(r.page)}
+        maxH="md:max-h-[calc(100vh-15rem)] md:min-h-80"
+      >
+          <table className="w-full min-w-[860px] text-sm">
           <thead className="bg-slate-50 text-left text-xs text-slate-600">
             <tr>
               <th className="px-3 py-2.5">รายการ / หมายเลขครุภัณฑ์</th>
@@ -193,9 +203,8 @@ export default async function Assets({ searchParams }: { searchParams: Promise<F
               </tr>
             )}
           </tbody>
-        </table>
-      </div>
-      <Pager page={r.page} pages={r.pages} href={qs} />
+          </table>
+      </ScrollCard>
     </>
   );
 }

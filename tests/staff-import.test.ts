@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseSheets, type Piece } from '../etl/parse.ts';
 import { diffOf, isStaffWorkbook, matchPieces, newCodesIn, type Existing } from '../lib/staff-match.ts';
+import { expandSpan } from '../etl/rules.ts';
 
 // นำเข้าไฟล์แบบของเจ้าหน้าที่ทั้งไฟล์ (15 พ.ย. 2569): ของที่มีแล้วข้าม · ของใหม่นำเข้า · ที่ต่างแสดงเฉยๆ
 // ค่าที่คาดหวังคิดด้วยมือจากข้อมูลตัวอย่างในแต่ละเทส
@@ -97,4 +98,37 @@ test('ช่องที่ต่างจากระบบ (แสดงให
     { field: 'cost', system: '100000', file: '150000' },
     { field: 'location', system: 'อ.14 ห้อง 1431', file: 'อ.14 ห้อง 1440' },
   ]);
+});
+
+// ไฟล์ทะเบียนที่ส่งออกจากเว็บ เอากลับมานำเข้า (10 ธ.ค. 2569): หมายเลขเขียนเป็น "ชิ้นแรก ถึง ชิ้นสุดท้าย" ต้องเจอของเดิม ไม่นับเป็นของใหม่
+test('แตกช่วงแบบเขียนเต็มสองฝั่ง "หมายเลขชิ้นแรก ถึง หมายเลขชิ้นสุดท้าย"', () => {
+  assert.deepEqual(expandSpan('4354-4331-071-213-1(2) ถึง 4354-4331-071-213-2(2)', 2), ['4354-4331-071-213-1(2)', '4354-4331-071-213-2(2)']);
+  assert.deepEqual(expandSpan('X-199-1-23(23-23) ถึง X-199-3-23(23-23)', 3), ['X-199-1-23(23-23)', 'X-199-2-23(23-23)', 'X-199-3-23(23-23)']);
+  // หมายเลขเดิมที่มีเว้นวรรคในตัว
+  assert.deepEqual(expandSpan('วข.กส.35/1 3431-001-001 ถึง วข.กส.35/1 3431-001-002', 2), ['วข.กส.35/1 3431-001-001', 'วข.กส.35/1 3431-001-002']);
+  assert.equal(expandSpan('A-1(5) ถึง A-5(5)', 4), null); // นับไม่ตรงจำนวน
+  assert.equal(expandSpan('A-1(2) ถึง B-2(2)', 2), null); // ต่างกันมากกว่าเลขชุดเดียว
+  assert.equal(expandSpan('A-1(2)', 2), null);
+});
+
+test('จับคู่ไฟล์ส่งออกที่เอากลับมา: ชิ้นที่ n = หมายเลขที่ n · หมายเลขในช่วงซ้ำกันก็ยังเจอครบ', () => {
+  const existing = [
+    asset(1, { exact: ['K-1(2)'] }),
+    asset(2, { exact: ['K-2(2)'] }),
+    asset(3, { exact: ['F-002(003)'] }),
+    asset(4, { exact: ['F-002(003)'] }), // ไฟล์ต้นฉบับเขียนซ้ำ ไม่มี 003
+  ];
+  const code = (c: string, pieceNo: number, pieceCount: number) => ({ ...piece({ code: c, exact: false, pieceNo }), pieceCount });
+  const r = matchPieces(
+    [code('K-1(2) ถึง K-2(2)', 1, 2), code('K-1(2) ถึง K-2(2)', 2, 2), code('F-001(003) ถึง F-003(003)', 1, 3), code('F-001(003) ถึง F-003(003)', 2, 3), code('F-001(003) ถึง F-003(003)', 3, 3)],
+    existing,
+  );
+  assert.deepEqual(r.map(m => m.asset?.id ?? null), [1, 2, 3, 4, null]);
+});
+
+test('ไฟล์ส่งออกจากระบบ: ไม่นับสถานะ/โครงการว่าต่าง · สถานที่แบบห้องมาตรฐานถือว่าตรง', () => {
+  const a = asset(1, { locationRaw: 'อ.14 ห้อง 1431', place: 'อาคาร 14 ห้อง 1431', status: 'damaged', group: 'lot|ชุดโต๊ะ' });
+  const p = piece({ locationRaw: 'อาคาร 14 ห้อง 1431' });
+  assert.deepEqual(diffOf(p, a, { fromSystem: true }), []);
+  assert.deepEqual(diffOf(p, a).map(d => d.field), ['status', 'group']);
 });

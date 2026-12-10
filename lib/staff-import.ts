@@ -4,7 +4,7 @@
 // ของที่มีแล้วแต่ต่างจากไฟล์ แสดงให้ดูเท่านั้น ไม่แก้ (ผู้ใช้ตัดสินใจ 15 พ.ย. 2569)
 // แถวที่ต้องแก้ → ห้ามนำเข้าทั้งไฟล์จนกว่าจะแก้ · ประเภทแถวที่เจ้าหน้าที่เปลี่ยนจำไว้กับไฟล์นั้น (แผนรวม ตัวเลือก ก.)
 import { all, tx } from './db';
-import { fiscalYearOf, STATUS, baht } from './format';
+import { fiscalYearOf, placeText, STATUS, baht } from './format';
 import type { RawSheet } from '../etl/read';
 import { parseSheets, rowKey, type NotRead, type Piece, type RowOverride } from '../etl/parse';
 import { writePieces, type Written } from '../etl/write';
@@ -36,12 +36,12 @@ export type StaffCheck = {
 async function loadExisting(): Promise<Existing[]> {
   const SEP = String.fromCharCode(31);
   return (await all<any>(
-    `SELECT a.id, a.asset_code, a.name, a.cost_satang, a.status, o.code AS org, a.location_raw, c.code AS cat, a.source_sheet,
+    `SELECT a.id, a.asset_code, a.name, a.cost_satang, a.status, o.code AS org, a.location_raw, l.path AS loc_path, c.code AS cat, a.source_sheet,
        COALESCE(g.kind || '|' || g.name, '') AS grp,
        (SELECT string_agg(x.code, chr(31) ORDER BY x.id) FROM asset_legacy_codes x WHERE x.asset_id = a.id AND x.exact = 1) AS exact,
        (SELECT string_agg(x.code, chr(31) ORDER BY x.id) FROM asset_legacy_codes x WHERE x.asset_id = a.id AND x.exact = 0) AS loose
      FROM assets a JOIN org_units o ON o.id = a.org_unit_id JOIN categories c ON c.id = a.category_id
-     LEFT JOIN asset_groups g ON g.id = a.group_id ORDER BY a.id`,
+     LEFT JOIN asset_groups g ON g.id = a.group_id LEFT JOIN locations l ON l.id = a.location_id ORDER BY a.id`,
   )).map(r => ({
     id: r.id,
     assetCode: r.asset_code,
@@ -50,6 +50,7 @@ async function loadExisting(): Promise<Existing[]> {
     status: r.status,
     org: r.org,
     locationRaw: r.location_raw,
+    place: placeText(r.loc_path, r.location_raw),
     category: r.cat,
     sheet: r.source_sheet,
     group: r.grp,
@@ -91,6 +92,8 @@ async function analyze(sheets: RawSheet[], overrides: Record<string, RowOverride
 const FIELD: Record<DiffField, string> = { name: 'ชื่อรายการ', cost: 'ราคา', branch: 'สาขา', location: 'สถานที่ (ข้อความเดิม)', status: 'สถานะ', category: 'หมวด', group: 'โครงการ/ชุด' };
 export async function checkStaff(sheets: RawSheet[], overrides: Record<string, RowOverride> = {}): Promise<StaffCheck> {
   const { parsed, matches, open, blocks, confirms, links, issues } = await analyze(sheets, overrides);
+  // ไฟล์ที่ส่งออกจากระบบนี้ (หัวตารางมีคอลัมน์ "เวลาที่เพิ่มเข้าระบบ")
+  const fromSystem = sheets.some(s => s.rows.slice(0, 3).some(r => r.v.some(v => String(v ?? '').includes('เวลาที่เพิ่มเข้าระบบ'))));
   const org = new Map((await all<{ code: string; abbr: string }>('SELECT code, abbr FROM org_units')).map(o => [o.code, o.abbr]));
   const cat = new Map((await all<{ code: string; short: string }>('SELECT code, short FROM categories')).map(c => [c.code, c.short]));
   const groupText = (v: string) => {
@@ -144,7 +147,7 @@ export async function checkStaff(sheets: RawSheet[], overrides: Record<string, R
   const diffs = new Map<string, StaffDiff>();
   for (const m of matches as (Match & { asset: Existing })[]) {
     if (!m.asset) continue;
-    for (const d of diffOf(m.piece, m.asset)) {
+    for (const d of diffOf(m.piece, m.asset, { fromSystem })) {
       const k = `${m.piece.sheet}:${m.piece.row}:${d.field}:${d.system}:${d.file}`;
       const e = diffs.get(k);
       if (e) e.pieces++;

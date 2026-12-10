@@ -94,7 +94,8 @@ export default function Scanner({ roundId }: { roundId: number }) {
           value={code}
           onChange={e => setCode(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && find(code)}
-          placeholder="สแกน QR หรือพิมพ์หมายเลข (ใหม่/เดิม)"
+          placeholder="สแกน QR หรือพิมพ์หมายเลข"
+          title="ใช้ได้ทั้งหมายเลขใหม่ (ENG) และหมายเลขเดิม"
           className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2.5 text-base"
           inputMode="text"
         />

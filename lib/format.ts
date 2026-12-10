@@ -72,3 +72,15 @@ export const MOVE_STATUS: Record<string, string> = {
 // วันเวลาแบบไทย (พ.ศ.) เวลาประเทศไทย · ไม่มีค่า = —
 export const thaiDateTime = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' }) : '—';
+
+// ใช้ตอนส่งออก Excel และตอนเทียบไฟล์ส่งออกที่เอากลับมานำเข้า (lib/staff-import) ต้องตรงกัน
+// สถานที่: ห้องมาตรฐานในระบบ · ถ้าระบบยังจับอาคารไม่ได้ ใช้ข้อความเดิมในไฟล์
+export const placeText = (path: string | null, raw: string | null) =>
+  (path && !path.includes('ไม่ระบุอาคาร') ? path.replace(/^C\//, '').split('/').join(' ') : (raw ?? path?.replace(/^C\//, '').split('/').join(' '))) ?? '';
+
+// สถานะของ 1 แถวใน Excel ทะเบียน (1 แถว = 1 รายการจัดซื้อ อาจมีหลายชิ้น): สถานะเดียวกันทั้งแถว → "ชำรุด" · ปนกัน → "ใช้งาน 22 · ชำรุด 1"
+export function statusText(counts: Partial<Record<'active' | 'repair' | 'damaged' | 'missing' | 'pending_disposal', number>>): string {
+  const parts = (['active', 'repair', 'damaged', 'missing', 'pending_disposal'] as const).flatMap(k => (Number(counts[k] ?? 0) > 0 ? [[STATUS[k].label, Number(counts[k])] as const] : []));
+  if (parts.length === 1) return parts[0][0];
+  return parts.map(([label, n]) => `${label} ${n}`).join(' · ');
+}

@@ -1,3 +1,4 @@
+import { MoveFields } from '@/components/move-fields';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { headers } from 'next/headers';
@@ -38,6 +39,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
   const back = `/assets/${a.id}`;
   const open = (d.disposals as any[]).find(c => !['disposed', 'cancelled'].includes(c.stage));
   const yearChoices = damageYearChoices(new Date());
+  const lastCheck = (d.checks as { result: string; round: string; note: string | null }[])[0]; // ผลตรวจนับล่าสุด (ไว้เตือนถ้าพบชำรุดแต่ยังไม่ได้แจ้ง)
   const logs = await logsOfAsset(a.id);
   // งานซ่อม: fixing = ครั้งที่กำลังซ่อมอยู่ (มีได้ครั้งละ 1)
   const repairs = await repairsOf(a.id);
@@ -165,6 +167,26 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
             )}
           </Card>
 
+          {/* ทุกอย่างที่ทำกับชิ้นนี้ (แก้ไข แจ้งชำรุด ซ่อม ย้าย ตรวจนับ …) เรียงใหม่สุดก่อน · เดิมชื่อ "ประวัติการแก้ไข" อยู่ล่างสุดขวา หาไม่เจอ (ผู้ใช้ 10 ธ.ค. 2569) */}
+          <Card title="ประวัติทั้งหมด" right={<span className="text-xs text-slate-500">{n(d.audit.length)} รายการ</span>}>
+            {d.audit.length ? (
+              <ul className="table-scroll -mx-1 space-y-2 px-1 text-sm text-slate-600 md:max-h-80 md:overflow-y-auto">
+                {(d.audit as any[]).map(x => (
+                  <li key={x.id}>
+                    <b className="text-slate-800">{x.action}</b>
+                    <span className="text-xs text-slate-500">
+                      {' '}
+                      · {new Date(x.at).toLocaleString('th-TH')} · {x.actor}
+                    </span>
+                    <HistoryDetail detail={x.detail} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-500">ยังไม่มี</p>
+            )}
+          </Card>
+
           <div id="logs" />
           <Card
             title="บันทึกการดำเนินการ"
@@ -280,28 +302,11 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
             <form action={requestMovement} className="space-y-2 text-sm">
               <input type="hidden" name="asset_id" value={a.id} />
               <input type="hidden" name="back" value={back} />
-              <select name="kind" className={input} defaultValue="room" aria-label="ประเภท">
-                <option value="room">ย้ายห้อง</option>
-                <option value="transfer">โอนไปหน่วยงานอื่น</option>
-                <option value="holder">เปลี่ยนผู้ถือครอง</option>
-              </select>
-              <select name="to_location" className={input} defaultValue="" aria-label="ห้องปลายทาง">
-                <option value="">— ห้อง/อาคารปลายทาง (ถ้าย้ายห้อง) —</option>
-                {rooms.map(r => (
-                  <option key={r.id} value={r.id}>
-                    {placeLabel(r.path)}
-                  </option>
-                ))}
-              </select>
-              <select name="to_org" className={input} defaultValue="" aria-label="หน่วยงานปลายทาง">
-                <option value="">— หน่วยงานปลายทาง (ถ้าโอน) —</option>
-                {(await orgUnits()).map(o => (
-                  <option key={o.id} value={o.id}>
-                    {o.abbr} · {o.name}
-                  </option>
-                ))}
-              </select>
-              <input name="to_custodian" placeholder="ผู้ถือครองใหม่ (ถ้าเปลี่ยน) เช่น อ.สมชาย" className={input} />
+              <MoveFields
+                className={input}
+                rooms={rooms.map(r => ({ id: r.id, label: placeLabel(r.path) ?? r.path }))}
+                orgs={(await orgUnits()).map(o => ({ id: o.id, label: `${o.abbr} · ${o.name}` }))}
+              />
               <input name="doc_ref" placeholder="เลขหนังสืออ้างอิง เช่น อว 0619.10/123" className={input} />
               <input name="note" placeholder="เหตุผล" className={input} />
               <button className={`${btnPrimary} w-full`}>ส่งคำขอ</button>
@@ -388,7 +393,15 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
                     ))}
                   </select>
                 </label>
-                <input name="reason" placeholder="อาการชำรุด (ไม่บังคับ) เช่น เปิดไม่ติด" className={input} />
+                {lastCheck?.result === 'damaged' && (
+                  <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">ตรวจนับ {lastCheck.round} พบชำรุด · ยังไม่ได้แจ้งชำรุด</p>
+                )}
+                <input
+                  name="reason"
+                  defaultValue={lastCheck?.result === 'damaged' ? `พบชำรุดตอนตรวจนับ ${lastCheck.round}${lastCheck.note ? ` · ${lastCheck.note}` : ''}` : undefined}
+                  placeholder="อาการชำรุด (ไม่บังคับ) เช่น เปิดไม่ติด"
+                  className={input}
+                />
                 <button className={`${btnGhost} w-full border-amber-300 text-amber-800`}>แจ้งชำรุด</button>
               </form>
             ) : (
@@ -410,18 +423,6 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
                         รูป
                       </a>
                     )}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-          {d.audit.length > 0 && (
-            <Card title="ประวัติการแก้ไข">
-              <ul className="space-y-1 text-xs text-slate-600">
-                {(d.audit as any[]).map(x => (
-                  <li key={x.id}>
-                    {new Date(x.at).toLocaleString('th-TH')} · {x.actor} · <b className="text-slate-800">{x.action}</b>
-                    <HistoryDetail detail={x.detail} />
                   </li>
                 ))}
               </ul>
@@ -457,6 +458,8 @@ function HistoryDetail({ detail }: { detail: string | null }) {
       </div>,
     );
   if (d.codes) rows.push(<div key="codes">{d.source} · {d.codes}</div>);
+  if (d.year) rows.push(<div key="year">บัญชีชำรุดปีงบ {d.year}</div>);
+  if (d.result) rows.push(<div key="result">ผลตรวจ: {d.result === 'found' ? 'พบ' : d.result === 'missing' ? 'ไม่พบ' : d.result === 'damaged' ? 'ชำรุด' : d.result}</div>);
   if (d.reason) rows.push(<div key="reason" className="text-slate-500">เหตุผล: {d.reason}</div>);
   return rows.length ? <div className="mt-0.5 border-l-2 border-slate-200 pl-2">{rows}</div> : null;
 }

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Card, ErrorBanner, PageHeader, RealCode, Tag, btnGhost, btnPrimary, input } from '@/components/ui';
+import { Card, CountChip, ErrorBanner, PageHeader, RealCode, ScrollCard, TablePager, Tag, btnGhost, btnSoft, input } from '@/components/ui';
 import { REAL_COLS, REAL_JOIN } from '@/lib/queries';
 import { all } from '@/lib/db';
 import { DISPOSAL_METHOD, DISPOSAL_STAGE, baht, n } from '@/lib/format';
@@ -14,8 +14,8 @@ const WHO: Record<string, string> = {
 };
 const yearLabel = (y: string) => (y === 'none' ? 'ไม่ทราบปี' : `ปีงบ ${y}`);
 
-export default async function Disposals({ searchParams }: { searchParams: Promise<{ stage?: string; year?: string; error?: string }> }) {
-  const { stage = 'reported', year: rawYear = 'all', error } = await searchParams;
+export default async function Disposals({ searchParams }: { searchParams: Promise<{ stage?: string; year?: string; page?: string; error?: string }> }) {
+  const { stage = 'reported', year: rawYear = 'all', page: rawPage, error } = await searchParams;
   const year = /^(all|none|\d{4})$/.test(rawYear) ? rawYear : 'all';
   const s = await session();
   const scope = scopeSql(s);
@@ -29,17 +29,25 @@ export default async function Disposals({ searchParams }: { searchParams: Promis
   const inYear = (r: { y: number | null }) => year === 'all' || (year === 'none' ? r.y === null : String(r.y) === year);
   const yearSql = year === 'all' ? '' : year === 'none' ? ' AND d.reported_year IS NULL' : ' AND d.reported_year = ?';
   const yearParams = year === 'all' || year === 'none' ? [] : [Number(year)];
+  // แบ่งหน้าทีละ 50 เรื่อง (เดิมตัดที่ 200 แล้วเรื่องที่เหลือดูไม่ได้) · จำนวนทั้งหมดนับจากตารางสรุปด้านบน ไม่ต้องคิวรีเพิ่ม
+  const SIZE = 50;
+  const total = perYear.filter(r => r.stage === stage && inYear(r)).reduce((t, r) => t + r.n, 0);
+  const pages = Math.max(1, Math.ceil(total / SIZE));
+  const page = Math.min(pages, Math.max(1, Number(rawPage) || 1));
   const cases = await all<any>(
     `SELECT d.*, a.asset_code, a.name, a.cost_satang, o.abbr, a.source_sheet, ${REAL_COLS},
        (SELECT e.actor FROM disposal_events e WHERE e.case_id = d.id AND e.stage = 'reported' ORDER BY e.id LIMIT 1) AS reporter
      FROM disposal_cases d JOIN assets a ON a.id = d.asset_id JOIN org_units o ON o.id = a.org_unit_id ${REAL_JOIN}
-     WHERE d.stage = ?${yearSql} AND ${scope.sql} ORDER BY d.reported_year DESC, a.asset_code LIMIT 200`,
+     WHERE d.stage = ?${yearSql} AND ${scope.sql} ORDER BY d.reported_year DESC, a.asset_code LIMIT ? OFFSET ?`,
     stage,
     ...yearParams,
     ...scope.params,
+    SIZE,
+    (page - 1) * SIZE,
   );
   const canAct = (st: string) => (st === 'reported' ? ['faculty', 'univ'] : ['univ']).includes(s.role);
-  const back = `/disposals?stage=${stage}&year=${year}`;
+  const back = `/disposals?stage=${stage}&year=${year}${page > 1 ? `&page=${page}` : ''}`;
+  const pg = (p: number) => `/disposals?stage=${stage}&year=${year}${p > 1 ? `&page=${p}` : ''}`;
   const href = (st: string, y: string) => `/disposals?stage=${st}&year=${y}`;
   const cell = (y: string, st?: string) =>
     perYear
@@ -138,8 +146,8 @@ export default async function Disposals({ searchParams }: { searchParams: Promis
               href={href(st, year)}
               className={`rounded-xl border p-3 ${stage === st ? 'border-brand-600 bg-brand-50' : 'border-slate-200 bg-white hover:bg-slate-50'}`}
             >
-              <div className="text-xs text-slate-500">{st === 'cancelled' ? 'ซ่อมได้ (ปิดเรื่อง)' : `ขั้นที่ ${i + 1}`}</div>
-              <div className="font-semibold">{DISPOSAL_STAGE[st]}</div>
+              <div className="text-xs text-slate-500">{st === 'cancelled' ? 'ปิดเรื่อง' : `ขั้นที่ ${i + 1}`}</div>
+              <div className="font-semibold">{st === 'cancelled' ? 'ซ่อมได้' : DISPOSAL_STAGE[st]}</div>
               <div className="tabular text-sm text-slate-700">
                 {n(c.n)} ชิ้น · {baht(c.v)}
               </div>
@@ -147,13 +155,28 @@ export default async function Disposals({ searchParams }: { searchParams: Promis
           );
         })}
       </div>
-      <Card
-        title={`${DISPOSAL_STAGE[stage]} · ${year === 'all' ? 'ทุกปี' : yearLabel(year)} (${n(cases.length)}${cases.length === 200 ? '+' : ''})`}
-        right={WHO[stage] && <span className="text-xs text-slate-500">ขั้นต่อไป: {WHO[stage]}</span>}
+      <ScrollCard
+        title={`${stage === 'cancelled' ? 'ซ่อมได้' : DISPOSAL_STAGE[stage]} · ${year === 'all' ? 'ทุกปี' : yearLabel(year)}`}
+        meta={
+          <>
+            <CountChip>{n(total)} ชิ้น</CountChip>
+            {WHO[stage] && <span className="text-xs text-slate-500">ขั้นต่อไป: {WHO[stage]}</span>}
+          </>
+        }
+        tools={<TablePager compact page={page} pages={pages} total={total} size={SIZE} href={pg} />}
+        footer={
+          <>
+            <TablePager page={page} pages={pages} total={total} size={SIZE} unit="ชิ้น" href={pg} />
+            {WHO[stage] && !canAct(stage) && (
+              <p className="mt-2 text-xs text-slate-500">บทบาทปัจจุบันดูได้อย่างเดียว · ลองสลับเป็น "เจ้าหน้าที่พัสดุมหาวิทยาลัย" ที่แถบด้านบน</p>
+            )}
+          </>
+        }
+        resetKey={pg(page)}
       >
         <ul className="divide-y divide-slate-100">
           {cases.map(c => (
-            <li key={c.id} className="grid gap-3 py-3 lg:grid-cols-[1fr_auto]">
+            <li key={c.id} className="grid gap-3 px-5 py-3 hover:bg-slate-50/60 lg:grid-cols-[1fr_auto] lg:items-center">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <Link href={`/assets/${c.asset_id}`} className="hover:underline">
@@ -187,7 +210,7 @@ export default async function Disposals({ searchParams }: { searchParams: Promis
                     </select>
                   )}
                   {stage !== 'reported' && <input name="doc_ref" placeholder="เลขหนังสือ" className={`${input} w-32`} />}
-                  <button className={btnPrimary}>{stage === 'reported' ? 'ส่งคณะกรรมการ' : stage === 'committee' ? 'เห็นควรจำหน่าย' : 'บันทึกจำหน่าย'}</button>
+                  <button className={btnSoft}>{stage === 'reported' ? 'ส่งคณะกรรมการ' : stage === 'committee' ? 'เห็นควรจำหน่าย' : 'บันทึกจำหน่าย'}</button>
                   {stage === 'committee' && (
                     <button name="decision" value="repairable" className={btnGhost}>
                       ซ่อมได้
@@ -199,10 +222,7 @@ export default async function Disposals({ searchParams }: { searchParams: Promis
           ))}
           {!cases.length && <li className="py-8 text-center text-sm text-slate-500">ไม่มีเรื่องในขั้นนี้</li>}
         </ul>
-        {WHO[stage] && !canAct(stage) && (
-          <p className="mt-2 text-xs text-slate-500">บทบาทปัจจุบันดูได้อย่างเดียว · ลองสลับเป็น "เจ้าหน้าที่พัสดุมหาวิทยาลัย" ที่แถบด้านบน</p>
-        )}
-      </Card>
+      </ScrollCard>
     </>
   );
 }

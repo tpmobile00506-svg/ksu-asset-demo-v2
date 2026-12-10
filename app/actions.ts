@@ -150,6 +150,7 @@ async function doReportDamage(form: FormData) {
   });
   revalidatePath(`/assets/${assetId}`);
   revalidatePath('/disposals');
+  revalidatePath('/inventory/[id]', 'page'); // รายการ "พบชำรุด · รอแจ้งชำรุด" ในหน้ารอบตรวจนับ
 }
 
 // งานซ่อม (18 พ.ย. 2569 ผู้ใช้เลือก: แจ้งซ่อม → กำลังซ่อม → ซ่อมเสร็จ ไม่ต้องรออนุมัติ)

@@ -4,22 +4,22 @@ import { STATUS } from '@/lib/format';
 
 export function PageHeader({ title, sub, actions }: { title: string; sub?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-        {sub && <p className="mt-1 text-sm text-slate-600">{sub}</p>}
+        <h1 className="text-[1.85rem] font-bold leading-snug tracking-[-0.02em] text-slate-900">{title}</h1>
+        {sub && <p className="mt-1 text-[13.5px] text-[#556987]">{sub}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
     </div>
   );
 }
 
 export function Card({ title, children, className = '', right }: { title?: ReactNode; children: ReactNode; className?: string; right?: ReactNode }) {
   return (
-    <section className={`rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ${className}`}>
+    <section className={`rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm ${className}`}>
       {title && (
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="font-semibold text-slate-800">{title}</h2>
+          <h2 className="text-base font-bold text-slate-900">{title}</h2>
           {right}
         </div>
       )}
@@ -28,12 +28,40 @@ export function Card({ title, children, className = '', right }: { title?: React
   );
 }
 
+// การ์ดรายการยาว (แบบหน้าทะเบียน · ผู้ใช้ขอ 10 ธ.ค. 2569 ว่าไม่อยากเลื่อนทั้งหน้าจนสุด):
+// หัวการ์ด (ชื่อ + จำนวน + ปุ่มเปลี่ยนหน้า) · เนื้อหาเลื่อนในกรอบของตัวเอง หัวตารางค้างไว้ · ท้ายการ์ด (ปุ่มเปลี่ยนหน้าอีกชุด)
+// resetKey: เปลี่ยนหน้า/ตัวกรองแล้วกรอบกลับไปบนสุด · มือถือไม่ซ้อนกรอบเลื่อน (เลื่อนทั้งหน้าตามปกติ)
+export function ScrollCard({ title, meta, tools, footer, children, resetKey, className = '', maxH = 'md:max-h-[calc(100vh-15rem)]' }: { title?: ReactNode; meta?: ReactNode; tools?: ReactNode; footer?: ReactNode; children: ReactNode; resetKey?: string; className?: string; maxH?: string }) {
+  return (
+    <section className={`overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm ${className}`}>
+      {(title || meta || tools) && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-100 px-5 py-3">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+            {title && <h2 className="text-base font-bold text-slate-900">{title}</h2>}
+            {meta}
+          </div>
+          {tools}
+        </div>
+      )}
+      <div key={resetKey} className={`table-scroll overflow-x-auto ${maxH} md:overflow-y-auto`}>
+        {children}
+      </div>
+      {footer && <div className="border-t border-slate-100 px-5 py-3">{footer}</div>}
+    </section>
+  );
+}
+
+// ป้ายจำนวนบนหัวการ์ด เช่น "5,718 ชิ้น"
+export function CountChip({ children }: { children: ReactNode }) {
+  return <span className="tabular rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{children}</span>;
+}
+
 export function Stat({ label, value, sub, tone = 'text-slate-900' }: { label: string; value: ReactNode; sub?: ReactNode; tone?: string }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="text-xs font-medium text-slate-500">{label}</div>
-      <div className={`tabular mt-1 text-2xl font-bold ${tone}`}>{value}</div>
-      {sub && <div className="mt-1 text-xs text-slate-500">{sub}</div>}
+    <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
+      <div className="text-xs font-medium text-slate-600">{label}</div>
+      <div className={`tabular mt-1 text-xl font-bold leading-tight ${tone}`}>{value}</div>
+      {sub && <div className="mt-0.5 text-[11px] text-slate-600">{sub}</div>}
     </div>
   );
 }
@@ -95,6 +123,44 @@ export function Bars({ rows, format, href }: { rows: { key: string; label?: stri
   );
 }
 
+// แถบเปลี่ยนหน้าในการ์ดตาราง (แบบเว็บหลัก): "แสดง 1–50 จาก 5,718 ชิ้น" ทางซ้าย ปุ่มทางขวา · compact = ปุ่มอย่างเดียว (ใช้บนหัวการ์ด)
+// scroll={false}: กดเปลี่ยนหน้าแล้วหน้าเว็บไม่เด้งขึ้นบนสุด เปลี่ยนแค่แถวในตาราง
+export function TablePager({ page, pages, total, size, unit = 'รายการ', href, compact = false }: { page: number; pages: number; total: number; size: number; unit?: string; href: (p: number) => string; compact?: boolean }) {
+  const from = total ? (page - 1) * size + 1 : 0;
+  const to = Math.min(total, page * size);
+  const b = 'tabular inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2.5 text-xs font-medium';
+  const link = (p: number, label: string, disabled: boolean, title: string) =>
+    disabled ? (
+      <span className={`${b} border-slate-200 text-slate-300`} aria-hidden>
+        {label}
+      </span>
+    ) : (
+      <Link scroll={false} href={href(p)} title={title} aria-label={title} className={`${b} border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50`}>
+        {label}
+      </Link>
+    );
+  const buttons = pages > 1 && (
+    <nav aria-label="เปลี่ยนหน้า" className="flex items-center gap-1.5">
+      {link(1, '«', page === 1, 'หน้าแรก')}
+      {link(page - 1, '‹ ก่อนหน้า', page === 1, 'หน้าก่อนหน้า')}
+      <span className="tabular px-1.5 text-xs text-slate-600">
+        หน้า <b className="text-slate-900">{page.toLocaleString('th-TH')}</b> / {pages.toLocaleString('th-TH')}
+      </span>
+      {link(page + 1, 'ถัดไป ›', page === pages, 'หน้าถัดไป')}
+      {link(pages, '»', page === pages, 'หน้าสุดท้าย')}
+    </nav>
+  );
+  if (compact) return buttons || null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-600">
+      <span className="tabular">
+        แสดง <b className="text-slate-900">{from.toLocaleString('th-TH')}–{to.toLocaleString('th-TH')}</b> จาก <b className="text-slate-900">{total.toLocaleString('th-TH')}</b> {unit}
+      </span>
+      {buttons}
+    </div>
+  );
+}
+
 export function Pager({ page, pages, href }: { page: number; pages: number; href: (p: number) => string }) {
   if (pages <= 1) return null;
   const link = (p: number, label: string, disabled: boolean) =>
@@ -118,10 +184,12 @@ export function Pager({ page, pages, href }: { page: number; pages: number; href
   );
 }
 
-export const btn = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition';
-export const btnPrimary = `${btn} bg-brand-600 text-white hover:bg-brand-700`;
-export const btnGhost = `${btn} border border-slate-300 bg-white text-slate-700 hover:bg-slate-50`;
-export const input = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100';
+export const btn = 'inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50';
+export const btnPrimary = `${btn} bg-[#2563eb] font-bold text-white shadow-sm hover:bg-[#1d4ed8]`;
+// ปุ่มงานในแต่ละแถว (เช่น ส่งคณะกรรมการ): สีอ่อนกว่าปุ่มหลัก เพราะหน้าหนึ่งมีหลายสิบปุ่ม ปุ่มน้ำเงินเข้มเต็มหน้าทำให้ลายตา
+export const btnSoft = `${btn} border border-blue-200 bg-blue-50 text-blue-700 hover:border-blue-300 hover:bg-blue-100`;
+export const btnGhost = `${btn} border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50`;
+export const input = 'min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-3 focus:ring-blue-100';
 
 // ข้อความเมื่อทำรายการไม่ผ่านกฎ (ส่งกลับมาทาง ?error=)
 export function ErrorBanner({ error }: { error?: string }) {

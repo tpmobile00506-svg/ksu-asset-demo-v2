@@ -6,6 +6,7 @@
 // - กด Enter / ปุ่มค้นหา ยังส่งฟอร์มแบบเดิมได้ (ช่องนี้มี name="q")
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { Search, X } from 'lucide-react';
 
 export function LiveSearch({ initial, base, className }: { initial?: string; base: string; className: string }) {
   const router = useRouter();
@@ -26,6 +27,13 @@ export function LiveSearch({ initial, base, className }: { initial?: string; bas
     if (v.trim()) p.set('q', v.trim());
     const qs = p.toString();
     start(() => router.replace(qs ? `/assets?${qs}` : '/assets', { scroll: false }));
+  };
+  // ปุ่ม × ของเราเอง ชิดขวาสุดของช่อง (ปุ่ม × ของเบราว์เซอร์ลอยกลางช่องเพราะเว้นที่ให้คำว่า "กำลังค้น…" · ผู้ใช้ติ 10 ธ.ค. 2569)
+  const clear = () => {
+    clearTimeout(timer.current);
+    setQ('');
+    go('');
+    box.current?.focus();
   };
   const later = (v: string) => {
     clearTimeout(timer.current);
@@ -52,9 +60,27 @@ export function LiveSearch({ initial, base, className }: { initial?: string; bas
         aria-label="ค้นหา (พิมพ์แล้วค้นเลย)"
         aria-busy={pending}
         autoComplete="off"
-        className={`${className} w-full pr-20`}
+        onKeyDown={e => {
+          if (e.key === 'Escape' && q) {
+            e.preventDefault();
+            clear();
+          }
+        }}
+        className={`${className} w-full pl-9 ${pending ? 'pr-28' : q ? 'pr-10' : 'pr-3'} [&::-webkit-search-cancel-button]:hidden`}
       />
-      {pending && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">กำลังค้น…</span>}
+      <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+      {pending && <span className="pointer-events-none absolute right-10 top-1/2 -translate-y-1/2 text-xs text-slate-400">กำลังค้น…</span>}
+      {q && (
+        <button
+          type="button"
+          onClick={clear}
+          title="ล้างคำค้น (Esc)"
+          aria-label="ล้างคำค้น"
+          className="absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+        >
+          <X size={16} />
+        </button>
+      )}
     </div>
   );
 }

@@ -142,7 +142,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         </Card>
       )}
 
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {facts.map(([k, v]) => (
           <div key={k} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="text-xs font-medium text-slate-500">{k}</div>
@@ -168,7 +168,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       </Card>
 
       <Card title="รายการในโครงการ" className="mb-4">
-        <div className="overflow-x-auto">
+        {/* รายการยาวเลื่อนในกรอบ หัวตาราง + แถวรวมค้างไว้ */}
+        <div className="table-scroll -mx-1 overflow-x-auto px-1 md:max-h-[min(62vh,600px)] md:overflow-y-auto">
           <table className="w-full min-w-[820px] text-sm">
             <thead className="text-left text-xs text-slate-600">
               <tr className="border-b border-slate-200">

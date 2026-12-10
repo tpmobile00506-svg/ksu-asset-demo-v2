@@ -1,7 +1,7 @@
 // รายการโครงการ · โครงการ = เงินก้อนเดียวได้ของหลายรายการ (คนละหมวดได้) · หัวโครงการชื่อเดียวกันในไฟล์หลายชีตรวมเป็นโครงการเดียว
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
-import { Card, PageHeader, Tag, btnGhost, btnPrimary, input } from '@/components/ui';
+import { Card, CountChip, PageHeader, ScrollCard, Tag, btnGhost, btnPrimary, input } from '@/components/ui';
 import { listProjects } from '@/lib/projects';
 import { baht, n } from '@/lib/format';
 import { canManageAssets, session } from '@/lib/session';
@@ -43,10 +43,18 @@ export default async function Projects({ searchParams }: { searchParams: Promise
           </div>
         </form>
       </Card>
-      <p className="mb-2 text-sm text-slate-600">
-        {n(rows.length)} โครงการ · {n(rows.reduce((t, r) => t + r.pieces, 0))} ชิ้น · {baht(rows.reduce((t, r) => t + r.total, 0))} บาท
-      </p>
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <ScrollCard
+        title="รายการโครงการ"
+        meta={
+          <>
+            <CountChip>{n(rows.length)} โครงการ</CountChip>
+            <span className="text-[13px] text-slate-600">
+              {n(rows.reduce((t, r) => t + r.pieces, 0))} ชิ้น · ยอดรวม <b className="tabular text-slate-900">{baht(rows.reduce((t, r) => t + r.total, 0))}</b> บาท
+            </span>
+          </>
+        }
+        resetKey={`${f.q ?? ''}|${f.year ?? ''}`}
+      >
         <table className="w-full min-w-[820px] text-sm">
           <thead className="bg-slate-50 text-left text-xs text-slate-600">
             <tr>
@@ -90,7 +98,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollCard>
     </>
   );
 }
