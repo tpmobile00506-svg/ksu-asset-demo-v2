@@ -336,7 +336,7 @@ export default function AddAssetsForm(p: Props) {
           </div>
         )}
         <details className="text-sm">
-          <summary className="cursor-pointer text-brand-700">
+          <summary className="cursor-pointer py-2 text-brand-700">
             รายละเอียดเพิ่ม (ไม่บังคับ): {mode === 'old' ? 'วันที่ตรวจรับ' : 'วิธีได้มา · เลขสัญญา · วันที่ตรวจรับ'}
           </summary>
           <div className="mt-2 grid gap-3 sm:grid-cols-3">
@@ -502,7 +502,7 @@ export default function AddAssetsForm(p: Props) {
               </label>
               {/* รูป 1 รูปต่อการ์ด ใช้กับทุกชิ้นในรายการนี้ · รูปแยกชิ้นเปลี่ยนทีหลังในหน้าแก้ไข */}
               <div className="flex items-center gap-3">
-                <div className="grid h-[76px] w-[76px] shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50 text-center text-[11px] leading-tight text-slate-400">
+                <div className="grid h-[76px] w-[76px] shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50 text-center text-xs leading-tight text-slate-500">
                   {it.photo ? <img src={it.photo.url} alt={`รูปของรายการที่ ${row}`} className="h-full w-full object-cover" /> : 'ยังไม่มีรูป'}
                 </div>
                 <div className="grid min-w-0 gap-1 text-xs text-slate-500">
@@ -600,7 +600,7 @@ export default function AddAssetsForm(p: Props) {
                 {it.photo && <img src={it.photo.url} alt="" className="h-11 w-11 shrink-0 rounded-lg border border-slate-200 object-cover" />}
                 <div className="min-w-0 space-y-0.5">
                   <h3 className="text-sm font-semibold text-slate-900">
-                    {i + 1}. {it.name.trim() || <span className="font-normal text-slate-400">ยังไม่ใส่ชื่อ</span>}
+                    {i + 1}. {it.name.trim() || <span className="font-normal text-slate-500">ยังไม่ใส่ชื่อ</span>}
                   </h3>
                   <div className="grid text-xs text-slate-500">
                     <span>
@@ -636,7 +636,7 @@ export default function AddAssetsForm(p: Props) {
                       ) : (
                         <tr key={k} className="border-b border-slate-100 align-top">
                           <td className="py-1 pr-2">{k + 1}</td>
-                          <td className="break-all py-1 pr-2 font-mono">{c.codes[k] ?? <span className="font-sans text-slate-400">ยังไม่มีเลข</span>}</td>
+                          <td className="break-all py-1 pr-2 font-mono">{c.codes[k] ?? <span className="font-sans text-slate-500">ยังไม่มีเลข</span>}</td>
                           <td className="tabular whitespace-nowrap py-1 text-right">{u !== null && !Number.isNaN(u) ? baht(u) : '—'}</td>
                         </tr>
                       ),

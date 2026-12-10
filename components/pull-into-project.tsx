@@ -89,8 +89,8 @@ export default function PullIntoProject({ projectId, candidates, orgs }: { proje
               <span className="min-w-0">
                 <span className="block font-semibold text-slate-900">{c.name}</span>
                 <span className="block break-all font-mono text-xs text-brand-700">{c.legacy ?? c.asset_code}</span>
-                {c.n > 1 && <span className="block text-[11px] text-amber-700">ซื้อพร้อมกัน {th(c.n)} ชิ้น (ชิ้นที่ {th(c.k)}) · ย้ายพร้อมกันทั้งชุด</span>}
-                {c.other && <span className="block text-[11px] text-rose-700">ตอนนี้อยู่โครงการ: {c.other}</span>}
+                {c.n > 1 && <span className="block text-xs text-amber-700">ซื้อพร้อมกัน {th(c.n)} ชิ้น (ชิ้นที่ {th(c.k)}) · ย้ายพร้อมกันทั้งชุด</span>}
+                {c.other && <span className="block text-xs text-rose-700">ตอนนี้อยู่โครงการ: {c.other}</span>}
               </span>
               <span className="tabular text-right text-xs text-slate-500">
                 {abbr(c.org)}
@@ -108,7 +108,7 @@ export default function PullIntoProject({ projectId, candidates, orgs }: { proje
           เลือกแล้ว <b className="text-slate-900">{th(chosen.length)}</b> ชิ้น · รวม <b className="tabular text-slate-900">{baht(chosen.reduce((t, c) => t + c.cost, 0))}</b> บาท
         </span>
         {chosen.length > 0 && (
-          <button type="button" onClick={() => setPicked(new Set())} className="text-brand-700 hover:underline">
+          <button type="button" onClick={() => setPicked(new Set())} className="py-1 text-brand-700 hover:underline">
             ล้างที่เลือก
           </button>
         )}

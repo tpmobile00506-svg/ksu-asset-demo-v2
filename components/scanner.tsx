@@ -1,6 +1,7 @@
 'use client';
 // หน้าจอตรวจนับบนมือถือ: สแกน QR (กล้อง) หรือพิมพ์หมายเลข → เลือกผล → แนบรูป + พิกัด GPS → บันทึก
 import { useEffect, useRef, useState } from 'react';
+import { Camera, MapPin } from 'lucide-react';
 import { lookupAsset, recordCheck } from '@/app/actions';
 import { realCodeText } from '@/lib/format';
 
@@ -95,6 +96,7 @@ export default function Scanner({ roundId }: { roundId: number }) {
           onChange={e => setCode(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && find(code)}
           placeholder="สแกน QR หรือพิมพ์หมายเลข"
+          aria-label="หมายเลขครุภัณฑ์ (สแกน QR หรือพิมพ์)"
           title="ใช้ได้ทั้งหมายเลขใหม่ (ENG) และหมายเลขเดิม"
           className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2.5 text-base"
           inputMode="text"
@@ -102,12 +104,12 @@ export default function Scanner({ roundId }: { roundId: number }) {
         <button onClick={() => find(code)} className="rounded-lg bg-brand-600 px-4 font-semibold text-white">
           ค้น
         </button>
-        <button onClick={() => setCamera(c => !c)} className="rounded-lg border border-slate-300 bg-white px-3 font-semibold">
-          {camera ? 'ปิดกล้อง' : '📷 กล้อง'}
+        <button onClick={() => setCamera(c => !c)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 font-semibold">
+          {camera ? 'ปิดกล้อง' : <><Camera size={16} aria-hidden /> กล้อง</>}
         </button>
       </div>
       {camera && <video ref={video} className="aspect-square w-full max-w-sm rounded-xl bg-black object-cover" muted playsInline />}
-      <div className="text-xs text-slate-500">{gps ? `📍 GPS ${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}` : '📍 ยังไม่ได้พิกัด GPS (อนุญาตตำแหน่งเพื่อบันทึก)'}</div>
+      <div className="flex items-center gap-1 text-xs text-slate-600"><MapPin size={14} aria-hidden className="shrink-0" />{gps ? `GPS ${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}` : 'ยังไม่ได้พิกัด GPS (อนุญาตตำแหน่งเพื่อบันทึก)'}</div>
       {msg && <div className={`rounded-lg px-3 py-2 text-sm ${msg.startsWith('✓') ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`}>{msg}</div>}
       {asset && (
         <form ref={formRef} onSubmit={e => e.preventDefault()} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">

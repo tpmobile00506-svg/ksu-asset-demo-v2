@@ -2,7 +2,7 @@
 // เลือกหลายชิ้นพร้อมกัน ใส่เหตุผลครั้งเดียว · ชิ้นที่ซื้อพร้อมกัน (รายการจัดซื้อเดียวกัน) ย้ายด้วยกันทั้งรายการ
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Card, PageHeader } from '@/components/ui';
+import { Card, PageHeader, NoAccess } from '@/components/ui';
 import PullIntoProject, { type Candidate } from '@/components/pull-into-project';
 import { all, one } from '@/lib/db';
 import { REAL_COLS, REAL_JOIN } from '@/lib/queries';
@@ -12,7 +12,7 @@ export default async function AddExisting({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const s = await session();
   if (!canManageAssets(s))
-    return <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-900">ใส่ของเข้าโครงการได้เฉพาะเจ้าหน้าที่พัสดุคณะหรือมหาวิทยาลัย</div>;
+    return <NoAccess title="ใส่ของเข้าโครงการ">ใส่ของเข้าโครงการได้เฉพาะเจ้าหน้าที่พัสดุคณะหรือมหาวิทยาลัย</NoAccess>;
   const p = await one<{ id: number; name: string; fiscal_year: number | null; fund: string | null }>(
     'SELECT p.id, p.name, p.fiscal_year, f.name AS fund FROM projects p LEFT JOIN fund_sources f ON f.id = p.fund_source_id WHERE p.id = ?',
     Number(id),
@@ -30,7 +30,7 @@ export default async function AddExisting({ params }: { params: Promise<{ id: st
   return (
     <>
       <div className="mb-2 text-sm">
-        <Link href={`/projects/${p.id}`} className="text-brand-700 hover:underline">
+        <Link href={`/projects/${p.id}`} className="inline-flex min-h-9 items-center rounded-md text-brand-700 hover:underline">
           ← หน้าโครงการ
         </Link>
       </div>

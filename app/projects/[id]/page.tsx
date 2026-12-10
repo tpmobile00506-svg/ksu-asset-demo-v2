@@ -50,7 +50,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   return (
     <>
       <div className="mb-2 text-sm">
-        <Link href="/projects" className="text-brand-700 hover:underline">
+        <Link href="/projects" className="inline-flex min-h-9 items-center rounded-md text-brand-700 hover:underline">
           ← โครงการ
         </Link>
       </div>
@@ -185,7 +185,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               {lines.map(l => (
                 <tr key={l.acq}>
                   <td className="max-w-[340px] py-2 pr-3 align-top">
-                    <Link href={`/assets/${l.first_id}`} className="line-clamp-2 text-brand-700 hover:underline">
+                    <Link href={`/assets/${l.first_id}`} className="line-clamp-2 py-0.5 text-brand-700 hover:underline">
                       {l.name}
                     </Link>
                   </td>

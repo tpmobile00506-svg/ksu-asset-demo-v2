@@ -1,17 +1,17 @@
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
-import { Card, PageHeader, btnGhost } from '@/components/ui';
+import { Card, PageHeader, btnGhost, NoAccess } from '@/components/ui';
 import ImportFlow from '@/components/import-flow';
 import { canManageAssets, session } from '@/lib/session';
 
 export default async function ImportAssets() {
   const s = await session();
   if (!canManageAssets(s))
-    return <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-900">นำเข้าครุภัณฑ์ได้เฉพาะเจ้าหน้าที่พัสดุคณะหรือมหาวิทยาลัย</div>;
+    return <NoAccess title="นำเข้าครุภัณฑ์จาก Excel">นำเข้าครุภัณฑ์ได้เฉพาะเจ้าหน้าที่พัสดุคณะหรือมหาวิทยาลัย</NoAccess>;
   return (
     <>
       <div className="mb-2 text-sm">
-        <Link href="/assets" className="text-brand-700 hover:underline">
+        <Link href="/assets" className="inline-flex min-h-9 items-center rounded-md text-brand-700 hover:underline">
           ← ทะเบียนครุภัณฑ์
         </Link>
       </div>

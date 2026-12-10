@@ -83,7 +83,7 @@ export default async function Locations({ searchParams }: { searchParams: Promis
                 >
                   <span className="font-medium">{x.name}</span>
                   <span className="tabular text-slate-600">{n(x.items)}</span>
-                  <span className="col-span-2 flex flex-wrap items-center gap-1 text-xs text-slate-500">
+                  <span className="col-span-2 flex flex-wrap items-center gap-1 text-xs text-slate-600">
                     {x.name === UNKNOWN_BUILDING ? (
                       <Tag tone="bg-amber-50 text-amber-800">รอเจ้าหน้าที่ย้ายห้องไปอาคารที่ถูก</Tag>
                     ) : x.named ? null : (
@@ -98,7 +98,7 @@ export default async function Locations({ searchParams }: { searchParams: Promis
           </ul>
         </Card>
 
-        <Card title={b ? b.name : 'ห้อง'} className="min-w-0" right={b && <Link href={`/assets?loc=${b.id}`} className="text-xs text-brand-700 hover:underline">ดูทั้งอาคารในทะเบียน →</Link>}>
+        <Card title={b ? b.name : 'ห้อง'} className="min-w-0" right={b && <Link href={`/assets?loc=${b.id}`} className="py-1 text-xs text-brand-700 hover:underline">ดูทั้งอาคารในทะเบียน →</Link>}>
           {b ? (
             <>
               <p className="mb-3 text-sm text-slate-600">

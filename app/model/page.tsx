@@ -57,7 +57,7 @@ export default async function Model() {
               const { cols, fks, rows } = info.get(t)!;
               return (
                 <details key={t} className="mb-1.5 rounded-lg border border-slate-100 p-2">
-                  <summary className="flex cursor-pointer justify-between text-sm">
+                  <summary className="flex cursor-pointer justify-between py-1.5 text-sm">
                     <code className="font-semibold text-brand-700">{t}</code>
                     <span className="tabular text-slate-500">{n(rows)} แถว</span>
                   </summary>
@@ -67,7 +67,7 @@ export default async function Model() {
                       return (
                         <li key={c.name}>
                           {c.pk ? '🔑 ' : ''}
-                          {c.name} <span className="text-slate-400">{c.type}</span>
+                          {c.name} <span className="text-slate-500">{c.type}</span>
                           {fk && <span className="text-brand-600"> → {fk.table}</span>}
                         </li>
                       );

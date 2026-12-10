@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Ban, RotateCcw } from 'lucide-react';
-import { Card, ErrorBanner, RealCode, StatusBadge, btnGhost, btnPrimary, input } from '@/components/ui';
+import { Card, ErrorBanner, RealCode, StatusBadge, btnGhost, btnPrimary, input, NoAccess } from '@/components/ui';
 import AssetEditForm from '@/components/asset-edit-form';
 import PriceSplit from '@/components/price-split';
 import { all, one } from '@/lib/db';
@@ -30,7 +30,7 @@ export default async function EditAsset({ params, searchParams }: { params: Prom
   const x = await editExtras(id);
   if (!a || !x) notFound();
   if (!canManageAssets(s))
-    return <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-900">แก้ไขครุภัณฑ์ได้เฉพาะเจ้าหน้าที่พัสดุคณะหรือมหาวิทยาลัย</div>;
+    return <NoAccess title="แก้ไขครุภัณฑ์">แก้ไขครุภัณฑ์ได้เฉพาะเจ้าหน้าที่พัสดุคณะหรือมหาวิทยาลัย</NoAccess>;
   const real = await one<{ k: number; n: number }>('SELECT k, n FROM asset_real WHERE asset_id = ?', id);
   const back = `/assets/${a.id}/edit`;
   const cancelled = a.status === 'cancelled';
@@ -47,7 +47,7 @@ export default async function EditAsset({ params, searchParams }: { params: Prom
   return (
     <>
       <div className="mb-2 text-sm">
-        <Link href={`/assets/${a.id}`} className="text-brand-700 hover:underline">
+        <Link href={`/assets/${a.id}`} className="inline-flex min-h-9 items-center rounded-md text-brand-700 hover:underline">
           ← หน้ารายละเอียด
         </Link>
       </div>

@@ -54,7 +54,7 @@ export default async function Logs({ searchParams }: { searchParams: Promise<Log
                 title={t.help}
                 className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium ring-1 ${on ? 'ring-brand-600' : 'ring-transparent'} ${t.tone}`}
               >
-                {t.label} <span className="tabular opacity-70">{n(sum.byType[t.key] ?? 0)}</span>
+                {t.label} <span className="tabular font-normal">{n(sum.byType[t.key] ?? 0)}</span>
               </Link>
             );
           })}
@@ -136,7 +136,7 @@ export default async function Logs({ searchParams }: { searchParams: Promise<Log
               <TodoState status="done" ids={[]} doneNote={g.pieces.find(p => p.status === 'done')?.done_note} doneBy={g.pieces.find(p => p.status === 'done')?.done_by} canClose={false} back={here} />
             )}
             <details className="mt-2 text-sm">
-              <summary className="cursor-pointer text-xs text-brand-700">ดูครุภัณฑ์ {n(g.n)} ชิ้น</summary>
+              <summary className="cursor-pointer py-2 text-xs text-brand-700 hover:underline">ดูครุภัณฑ์ {n(g.n)} ชิ้น</summary>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {g.pieces.map(p => (
                   <Link key={p.log_id} href={`/assets/${p.asset_id}#logs`} className="rounded-md bg-slate-100 px-2 py-1 text-xs hover:bg-slate-200" title={p.name}>

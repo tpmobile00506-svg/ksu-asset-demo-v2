@@ -21,6 +21,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="th">
       <body className="min-h-screen antialiased">
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-blue-700 focus:shadow-lg">
+          ข้ามไปเนื้อหา
+        </a>
         <SmoothScroll />
         <div className="lg:flex">
           <aside className="flex flex-col bg-[#101f3c] text-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0">
@@ -31,7 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <div className="min-w-0">
                 <strong className="block truncate text-[15px] font-bold leading-tight text-white">ระบบครุภัณฑ์</strong>
                 <small className="mt-0.5 block truncate text-xs font-medium text-slate-300">คณะวิศวกรรมศาสตร์ฯ</small>
-                <small className="block truncate text-[10px] leading-tight text-slate-400">มหาวิทยาลัยกาฬสินธุ์</small>
+                <small className="block truncate text-xs leading-tight text-slate-300">มหาวิทยาลัยกาฬสินธุ์</small>
               </div>
             </div>
             <div className="side-scroll min-h-0 flex-1 overflow-y-auto pt-2">
@@ -44,10 +47,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 </div>
                 <div className="min-w-0 flex-1 leading-tight">
                   <div className="text-xs font-bold text-slate-100">{s.label}</div>
-                  <div className="mt-0.5 text-[10px] leading-snug text-slate-400">{ROLES[s.role].can.join(' · ')}</div>
+                  <div className="mt-0.5 text-xs leading-snug text-slate-300">{ROLES[s.role].can.join(' · ')}</div>
                 </div>
               </div>
-              <div className="px-1 pt-2 text-[10px] leading-relaxed text-slate-500">ข้อมูลจากไฟล์ "ครุภัณฑ์คงเหลือ ณ 30 ก.ย. 2569" (ส่ง 29 ต.ค. 69)</div>
+              <div className="px-1 pt-2 text-xs leading-relaxed text-slate-400">ข้อมูลจากไฟล์ "ครุภัณฑ์คงเหลือ ณ 30 ก.ย. 2569" (ส่ง 29 ต.ค. 69)</div>
             </div>
           </aside>
           <div className="flex min-w-0 flex-1 flex-col">
@@ -65,7 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 holders={holders}
               />
             </header>
-            <main className="mx-auto w-full max-w-[1680px] px-4 pb-12 pt-5 sm:px-8 sm:pt-7">{children}</main>
+            <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1680px] px-4 pb-12 pt-5 sm:px-8 sm:pt-7">{children}</main>
           </div>
         </div>
       </body>

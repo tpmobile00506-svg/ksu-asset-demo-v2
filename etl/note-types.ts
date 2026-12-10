@@ -11,9 +11,9 @@ export const LOG_TYPES: { key: LogType; label: string; help: string; tone: strin
   { key: 'place', label: 'ที่อยู่/ผู้ดูแลจริง', help: 'ของอยู่ที่ไหนจริง อยู่กับใคร แยกกี่ตัวต่อห้อง', tone: 'bg-emerald-50 text-emerald-700' },
   { key: 'fix', label: 'เลขผิด/แก้ข้อมูล', help: 'หมายเลขผิด ซ้ำ ไม่มีหมายเลข หรือแก้ข้อมูลในทะเบียน', tone: 'bg-rose-50 text-rose-700' },
   { key: 'doc', label: 'เอกสาร/สัญญา/โครงการ', help: 'เลขหนังสือ สัญญาซื้อ ชื่อโครงการจัดซื้อ', tone: 'bg-slate-100 text-slate-700' },
-  { key: 'entry', label: 'บันทึกการลงข้อมูล', help: 'บันทึกของคนกรอกไฟล์ เช่น เริ่มลงข้อมูลปีไหน ลงตามคอมเมนต์ของใคร', tone: 'bg-slate-100 text-slate-500' },
+  { key: 'entry', label: 'บันทึกการลงข้อมูล', help: 'บันทึกของคนกรอกไฟล์ เช่น เริ่มลงข้อมูลปีไหน ลงตามคอมเมนต์ของใคร', tone: 'bg-slate-100 text-slate-600' },
   { key: 'detail', label: 'รายละเอียดเพิ่ม', help: 'ส่วนประกอบ ยี่ห้อ หรือข้อความต่อจากชื่อรายการ', tone: 'bg-teal-50 text-teal-700' },
-  { key: 'other', label: 'อื่นๆ', help: 'ยังจัดไม่ได้', tone: 'bg-slate-100 text-slate-500' },
+  { key: 'other', label: 'อื่นๆ', help: 'ยังจัดไม่ได้', tone: 'bg-slate-100 text-slate-600' },
 ];
 export const LOG_TYPE_LABEL = Object.fromEntries(LOG_TYPES.map(t => [t.key, t.label])) as Record<LogType, string>;
 export const isLogType = (v: string): v is LogType => LOG_TYPES.some(t => t.key === v);

@@ -48,7 +48,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
   return (
     <>
       <div className="mb-2 text-sm">
-        <Link href="/assets" className="text-brand-700 hover:underline">
+        <Link href="/assets" className="inline-flex min-h-9 items-center rounded-md text-brand-700 hover:underline">
           ← ทะเบียนครุภัณฑ์
         </Link>
       </div>
@@ -77,7 +77,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
             <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
               <Info k="สถานที่ (มาตรฐาน)" v={a.location ? placeLabel(a.location) : <span className="text-amber-700">ยังจับคู่ห้องไม่ได้</span>} />
               <Info k="สถานที่ตามไฟล์เดิม" v={a.location_raw ?? '—'} />
-              <Info k="ผู้ถือครอง" v={a.custodian ?? <span className="text-slate-400">ยังไม่ระบุ</span>} />
+              <Info k="ผู้ถือครอง" v={a.custodian ?? <span className="text-slate-500">ยังไม่ระบุ</span>} />
               <Info k="ใช้ร่วมกับสาขา" v={a.shared_with ?? '—'} />
               <Info k="ราคาทุน" v={<b>{baht(a.cost_satang)} บาท</b>} />
               <Info k="ที่มาของราคา" v={COST_SOURCE[a.cost_source]} />
@@ -103,7 +103,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
                       )}
                     </>
                   ) : (
-                    <span className="text-slate-400">ไม่ทราบ</span>
+                    <span className="text-slate-500">ไม่ทราบ</span>
                   )
                 }
               />
@@ -114,7 +114,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
                   d.acquisition?.contract_no || d.acquisition?.received_date || (d.acquisition?.method && d.acquisition.method !== 'ไม่ระบุในไฟล์') ? (
                     [d.acquisition.method, d.acquisition.contract_no, d.acquisition.received_date].filter(Boolean).join(' · ')
                   ) : (
-                    <span className="text-slate-400">ไม่มีในไฟล์ต้นฉบับ (แก้ได้ที่ปุ่มแก้ไข)</span>
+                    <span className="text-slate-500">ไม่มีในไฟล์ต้นฉบับ (แก้ได้ที่ปุ่มแก้ไข)</span>
                   )
                 }
               />
@@ -123,7 +123,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
             {d.project && (
               <div className="mt-3 rounded-lg bg-brand-50 p-3 text-sm text-slate-800">
                 อยู่ในโครงการ{' '}
-                <Link href={`/projects/${d.project.id}`} className="font-medium text-brand-700 hover:underline">
+                <Link href={`/projects/${d.project.id}`} className="py-1 font-medium text-brand-700 hover:underline">
                   {d.project.name}
                 </Link>{' '}
                 · {n(d.project.lines)} รายการ {n(d.project.pieces)} ชิ้น
@@ -132,7 +132,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
             {d.group && d.group.kind !== 'project' && (
               <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">
                 อยู่ใน{d.group.kind === 'lot' ? 'ล็อตจัดซื้อ' : 'ชุด'}{' '}
-                <Link href={`/assets?group=${d.group.id}`} className="font-medium text-brand-700 hover:underline">
+                <Link href={`/assets?group=${d.group.id}`} className="py-1 font-medium text-brand-700 hover:underline">
                   {d.group.name}
                 </Link>{' '}
                 · {n(d.group.members)} ชิ้น
@@ -191,7 +191,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
           <Card
             title="บันทึกการดำเนินการ"
             right={
-              <Link href="/logs" className="text-xs text-brand-700 hover:underline">
+              <Link href="/logs" className="py-1 text-xs text-brand-700 hover:underline">
                 ดูบันทึกทั้งหมด →
               </Link>
             }
@@ -241,7 +241,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
                   ยังไม่มีรูป
                   {canManageAssets(s) && (
                     <div className="mt-1">
-                      <Link href={`/assets/${a.id}/edit#photo`} className="font-medium text-brand-700 hover:underline">
+                      <Link href={`/assets/${a.id}/edit#photo`} className="py-1 font-medium text-brand-700 hover:underline">
                         ใส่รูป →
                       </Link>
                     </div>
@@ -250,7 +250,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
               </div>
             )}
           </Card>
-          <Card title="หมายเลขครุภัณฑ์" right={<span className="font-mono text-[11px] text-slate-500">รหัสในระบบ {a.asset_code}</span>}>
+          <Card title="หมายเลขครุภัณฑ์" right={<span className="font-mono text-xs text-slate-500">รหัสในระบบ {a.asset_code}</span>}>
             {d.legacy.length ? (
               <ul className="space-y-1.5 text-sm">
                 {d.legacy.map((l, i) => (
@@ -307,8 +307,14 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
                 rooms={rooms.map(r => ({ id: r.id, label: placeLabel(r.path) ?? r.path }))}
                 orgs={(await orgUnits()).map(o => ({ id: o.id, label: `${o.abbr} · ${o.name}` }))}
               />
-              <input name="doc_ref" placeholder="เลขหนังสืออ้างอิง เช่น อว 0619.10/123" className={input} />
-              <input name="note" placeholder="เหตุผล" className={input} />
+              <label className="block text-xs text-slate-600">
+                เลขหนังสืออ้างอิง
+                <input name="doc_ref" placeholder="เช่น อว 0619.10/123" className={`${input} mt-1`} />
+              </label>
+              <label className="block text-xs text-slate-600">
+                เหตุผล
+                <input name="note" placeholder="เช่น ย้ายไปใช้สอนห้อง 4201" className={`${input} mt-1`} />
+              </label>
               <button className={`${btnPrimary} w-full`}>ส่งคำขอ</button>
             </form>
           </Card>
@@ -352,8 +358,14 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
               <form action={startRepair} className="space-y-2 text-sm">
                 <input type="hidden" name="asset_id" value={a.id} />
                 <input type="hidden" name="back" value={`${back}#repair`} />
-                <input name="symptom" placeholder="อาการ เช่น เปิดไม่ติด ล้อหัก" className={input} />
-                <input name="shop" placeholder="ส่งซ่อมที่ / ช่าง (ถ้ารู้)" className={input} />
+                <label className="block text-xs text-slate-600">
+                  อาการ
+                  <input name="symptom" placeholder="เช่น เปิดไม่ติด ล้อหัก" className={`${input} mt-1`} />
+                </label>
+                <label className="block text-xs text-slate-600">
+                  ส่งซ่อมที่ / ช่าง (ถ้ารู้)
+                  <input name="shop" placeholder="เช่น ร้าน… หรือ ช่างของคณะ" className={`${input} mt-1`} />
+                </label>
                 <button className={`${btnGhost} w-full`}>แจ้งซ่อม</button>
               </form>
             ) : (
@@ -396,12 +408,15 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
                 {lastCheck?.result === 'damaged' && (
                   <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">ตรวจนับ {lastCheck.round} พบชำรุด · ยังไม่ได้แจ้งชำรุด</p>
                 )}
+                <label className="block text-xs text-slate-600">
+                  อาการชำรุด (ไม่บังคับ)
                 <input
                   name="reason"
                   defaultValue={lastCheck?.result === 'damaged' ? `พบชำรุดตอนตรวจนับ ${lastCheck.round}${lastCheck.note ? ` · ${lastCheck.note}` : ''}` : undefined}
-                  placeholder="อาการชำรุด (ไม่บังคับ) เช่น เปิดไม่ติด"
-                  className={input}
+                  placeholder="เช่น เปิดไม่ติด"
+                  className={`${input} mt-1`}
                 />
+                </label>
                 <button className={`${btnGhost} w-full border-amber-300 text-amber-800`}>แจ้งชำรุด</button>
               </form>
             ) : (
@@ -448,13 +463,13 @@ function HistoryDetail({ detail }: { detail: string | null }) {
     for (const [k, v] of Object.entries<any>(d.changes))
       rows.push(
         <div key={k}>
-          {k}: <s className="text-slate-400">{v.from ?? '(ว่าง)'}</s> → {v.to ?? '(ว่าง)'}
+          {k}: <s className="text-slate-500">{v.from ?? '(ว่าง)'}</s> → {v.to ?? '(ว่าง)'}
         </div>,
       );
   if (d.cost)
     rows.push(
       <div key="cost">
-        ราคาชิ้นนี้: <s className="text-slate-400">{baht(d.cost.from)}</s> → {baht(d.cost.to)} บาท (รวมทั้งรายการ {baht(d.acquisitionTotal?.to)} บาท / {d.pieces} ชิ้น)
+        ราคาชิ้นนี้: <s className="text-slate-500">{baht(d.cost.from)}</s> → {baht(d.cost.to)} บาท (รวมทั้งรายการ {baht(d.acquisitionTotal?.to)} บาท / {d.pieces} ชิ้น)
       </div>,
     );
   if (d.codes) rows.push(<div key="codes">{d.source} · {d.codes}</div>);

@@ -2,7 +2,7 @@
 // ?project=<id> = มาจากหน้าโครงการ (เลือกโครงการไว้ให้) · ?project=new = สร้างโครงการใหม่ (ปุ่มในหน้ารายการโครงการ)
 import Link from 'next/link';
 import { FileSpreadsheet } from 'lucide-react';
-import { Card, PageHeader, btnGhost } from '@/components/ui';
+import { Card, PageHeader, btnGhost, NoAccess } from '@/components/ui';
 import AddAssetsForm, { type ProjectOption } from '@/components/add-assets-form';
 import { all } from '@/lib/db';
 import { canManageAssets, session } from '@/lib/session';
@@ -13,7 +13,7 @@ export default async function NewAsset({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const s = await session();
   if (!canManageAssets(s))
-    return <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-900">เพิ่มครุภัณฑ์ได้เฉพาะเจ้าหน้าที่พัสดุคณะหรือมหาวิทยาลัย</div>;
+    return <NoAccess title="เพิ่มครุภัณฑ์">เพิ่มครุภัณฑ์ได้เฉพาะเจ้าหน้าที่พัสดุคณะหรือมหาวิทยาลัย</NoAccess>;
   // โครงการ + ยอดที่มีอยู่แล้ว (ใช้กับแถบงบ)
   const projects = await all<ProjectOption>(
     `SELECT p.id, p.name, p.fiscal_year, f.name AS fund, p.budget_satang AS budget,
@@ -27,7 +27,7 @@ export default async function NewAsset({ searchParams }: { searchParams: Promise
   return (
     <>
       <div className="mb-2 text-sm">
-        <Link href={pick ? `/projects/${pick}` : '/assets'} className="text-brand-700 hover:underline">
+        <Link href={pick ? `/projects/${pick}` : '/assets'} className="inline-flex min-h-9 items-center rounded-md text-brand-700 hover:underline">
           {pick ? '← หน้าโครงการ' : '← ทะเบียนครุภัณฑ์'}
         </Link>
       </div>

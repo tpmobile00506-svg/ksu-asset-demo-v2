@@ -26,7 +26,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
       />
       <Card className="mb-4">
         <form action="/projects" className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px_auto]">
-          <input name="q" defaultValue={f.q} placeholder="ค้นชื่อโครงการ" className={input} />
+          <input name="q" defaultValue={f.q} placeholder="ค้นชื่อโครงการ" aria-label="ค้นชื่อโครงการ" className={input} />
           <select name="year" defaultValue={f.year ?? ''} aria-label="ปีงบ" className={input}>
             <option value="">ทุกปีงบ</option>
             {years.map(y => (
@@ -70,13 +70,13 @@ export default async function Projects({ searchParams }: { searchParams: Promise
             {rows.map(r => (
               <tr key={r.id} className="hover:bg-slate-50">
                 <td className="max-w-[420px] px-3 py-2 align-top">
-                  <Link href={`/projects/${r.id}`} className="line-clamp-2 font-medium text-brand-700 hover:underline">
+                  <Link href={`/projects/${r.id}`} className="line-clamp-2 py-0.5 font-medium text-brand-700 hover:underline">
                     {r.name}
                   </Link>
-                  {r.sheets && r.sheets.includes(',') && <div className="text-[11px] text-slate-500">รวมจาก {r.sheets.split(',').length} ชีตในไฟล์</div>}
-                  {r.source === 'web' && <div className="text-[11px] text-slate-500">เพิ่มในระบบ</div>}
+                  {r.sheets && r.sheets.includes(',') && <div className="text-xs text-slate-500">รวมจาก {r.sheets.split(',').length} ชีตในไฟล์</div>}
+                  {r.source === 'web' && <div className="text-xs text-slate-500">เพิ่มในระบบ</div>}
                 </td>
-                <td className="tabular px-3 py-2 align-top">{r.fiscal_year ?? <span className="text-slate-400">ต่างกัน</span>}</td>
+                <td className="tabular px-3 py-2 align-top">{r.fiscal_year ?? <span className="whitespace-nowrap text-slate-500">ต่างกัน</span>}</td>
                 <td className="px-3 py-2 align-top">
                   <span className="flex flex-wrap gap-1">
                     {(r.cats ?? '').split(',').filter(Boolean).map(c => (

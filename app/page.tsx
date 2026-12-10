@@ -51,21 +51,21 @@ export default async function Dashboard() {
           <Card title="งานที่รอดำเนินการ">
             <ul className="space-y-2 text-sm">
               <li className="flex justify-between">
-                <Link href="/movements" className="text-brand-700 hover:underline">
+                <Link href="/movements" className="py-1 text-brand-700 hover:underline">
                   คำขอโอน/ย้ายรออนุมัติ
                 </Link>
                 <b className="tabular">{n(d.pendingMoves)}</b>
               </li>
               {stages.slice(0, 3).map(st => (
                 <li key={st} className="flex justify-between">
-                  <Link href={`/disposals?stage=${st}`} className="text-brand-700 hover:underline">
+                  <Link href={`/disposals?stage=${st}`} className="py-1 text-brand-700 hover:underline">
                     จำหน่าย: {DISPOSAL_STAGE[st]}
                   </Link>
                   <b className="tabular">{n(d.disposal.find(x => x.stage === st)?.n)}</b>
                 </li>
               ))}
               <li className="flex justify-between">
-                <Link href="/logs?status=open" className="text-brand-700 hover:underline">
+                <Link href="/logs?status=open" className="py-1 text-brand-700 hover:underline">
                   งานค้างในบันทึกการดำเนินการ
                 </Link>
                 <b className="tabular">{n(d.openLogs)}</b>
@@ -83,14 +83,14 @@ export default async function Dashboard() {
                 <div className="mt-1 text-xs text-slate-600">
                   ตรวจแล้ว {n(d.roundChecked)} / {n(d.pieces)} ชิ้น ({pct(d.roundChecked, d.pieces)}%)
                 </div>
-                <Link href={`/inventory/${d.round.id}`} className="mt-2 inline-block text-sm text-brand-700 hover:underline">
+                <Link href={`/inventory/${d.round.id}`} className="mt-2 inline-block py-0.5 text-sm text-brand-700 hover:underline">
                   ไปหน้าตรวจนับ →
                 </Link>
               </>
             ) : (
               <p className="text-sm text-slate-600">
                 ยังไม่มีรอบที่เปิดอยู่ ·{' '}
-                <Link href="/inventory" className="text-brand-700 hover:underline">
+                <Link href="/inventory" className="py-1 text-brand-700 hover:underline">
                   เปิดรอบตรวจนับ
                 </Link>
               </p>
@@ -107,11 +107,11 @@ export default async function Dashboard() {
               <Link
                 key={y.key}
                 href={`/assets?year=${y.key === 'ไม่ทราบ' ? 'unknown' : y.key}`}
-                className="group flex min-w-[26px] flex-1 flex-col items-center justify-end"
+                className="group flex min-w-[26px] flex-1 flex-col items-center justify-end self-stretch"
                 title={`ปีงบ ${y.key}: ${n(y.n)} ชิ้น · ${baht(y.v)} บาท`}
               >
                 <div className="w-full rounded-t bg-brand-600/80 group-hover:bg-brand-700" style={{ height: `${Math.max(3, (y.v / max) * 140)}px` }} />
-                <div className="mt-1 text-[10px] text-slate-500">{y.key === 'ไม่ทราบ' ? '?' : String(y.key).slice(2)}</div>
+                <div className="mt-1 text-xs text-slate-600">{y.key === 'ไม่ทราบ' ? '?' : String(y.key).slice(2)}</div>
               </Link>
             );
           })}

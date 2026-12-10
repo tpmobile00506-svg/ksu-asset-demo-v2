@@ -100,7 +100,7 @@ export default function ImportFlow() {
                     <td className="px-3 py-2">{c.name}</td>
                     <td className="tabular px-3 py-2">{nf(c.ids.length)}</td>
                     <td className="px-3 py-2 font-mono text-xs">
-                      <Link href={`/assets/${c.ids[0]}`} className="text-brand-700 hover:underline">
+                      <Link href={`/assets/${c.ids[0]}`} className="py-1 text-brand-700 hover:underline">
                         {c.codes[0]}
                       </Link>
                       {c.codes.length > 1 && ` ถึง ${c.codes[c.codes.length - 1]}`}
@@ -204,7 +204,7 @@ export default function ImportFlow() {
                           return (
                             <tr key={l.row} className={hasErr ? 'bg-rose-50/50' : ''}>
                               <td className="tabular px-3 py-2 text-slate-500">{l.row}</td>
-                              <td className="px-3 py-2">{l.name || <span className="text-slate-400">(ว่าง)</span>}</td>
+                              <td className="px-3 py-2">{l.name || <span className="text-slate-500">(ว่าง)</span>}</td>
                               <td className="tabular px-3 py-2">{l.quantity}</td>
                               <td className="tabular px-3 py-2 text-right">{l.total !== null ? baht(l.total) : '—'}</td>
                               <td className="px-3 py-2 text-xs">

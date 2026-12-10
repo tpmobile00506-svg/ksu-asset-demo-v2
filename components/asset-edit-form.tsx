@@ -175,7 +175,7 @@ export default function AssetEditForm({ a, cats, orgs, buildings, rooms, project
                 {proj ? (
                   <>
                     ปีงบ {proj.fiscal_year ?? '—'} · {proj.fund ?? '—'} ·{' '}
-                    <a href={`/projects/${proj.id}`} className="text-brand-700 hover:underline">
+                    <a href={`/projects/${proj.id}`} className="py-1 text-brand-700 hover:underline">
                       เปิดหน้าโครงการ
                     </a>
                   </>
@@ -288,15 +288,15 @@ export default function AssetEditForm({ a, cats, orgs, buildings, rooms, project
             {shownPhoto ? <img src={shownPhoto} alt="รูปครุภัณฑ์" className="h-full w-full object-cover" /> : 'ยังไม่มีรูป'}
           </div>
           <div className="grid content-start gap-2 text-sm">
-            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="text-sm" aria-label="เลือกรูป" />
+            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="text-sm file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-lg file:border file:border-slate-200 file:bg-white file:px-3 file:font-semibold file:text-slate-700 file:shadow-sm hover:file:bg-slate-50" aria-label="เลือกรูป" />
             {photoErr && <span className="text-xs text-rose-700">{photoErr}</span>}
             <fieldset className="grid gap-1">
               <legend className="mb-1 text-xs text-slate-500">ใช้รูปนี้กับ</legend>
-              <label className="flex items-start gap-2">
+              <label className="flex items-start gap-2 py-0.5">
                 <input type="radio" name="photo_scope" value="piece" checked={scope === 'piece'} onChange={() => setScope('piece')} className="mt-1" /> เฉพาะชิ้นนี้
               </label>
               {a.siblings > 1 && (
-                <label className="flex items-start gap-2">
+                <label className="flex items-start gap-2 py-0.5">
                   <input type="radio" name="photo_scope" value="line" checked={scope === 'line'} onChange={() => setScope('line')} className="mt-1" /> ทั้งรายการจัดซื้อ {a.siblings} ชิ้น (ชิ้นไหนมีรูปของตัวเองใช้รูปของตัวเอง)
                 </label>
               )}

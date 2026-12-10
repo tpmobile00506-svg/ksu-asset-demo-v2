@@ -46,7 +46,7 @@ export default async function Movements({ searchParams }: { searchParams: Promis
               <li key={m.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/assets/${m.asset_id}`} className="hover:underline">
+                    <Link href={`/assets/${m.asset_id}`} className="py-1 hover:underline">
                       <RealCode code={m.legacy} k={m.real_k} n={m.real_n} eng={m.asset_code} className="font-mono text-sm font-semibold text-brand-700" />
                     </Link>
                     <Tag>{MOVE_KIND[m.kind]}</Tag>

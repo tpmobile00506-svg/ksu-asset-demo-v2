@@ -61,7 +61,7 @@ export function Stat({ label, value, sub, tone = 'text-slate-900' }: { label: st
     <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
       <div className="text-xs font-medium text-slate-600">{label}</div>
       <div className={`tabular mt-1 text-xl font-bold leading-tight ${tone}`}>{value}</div>
-      {sub && <div className="mt-0.5 text-[11px] text-slate-600">{sub}</div>}
+      {sub && <div className="mt-0.5 text-xs text-slate-600">{sub}</div>}
     </div>
   );
 }
@@ -72,7 +72,7 @@ export function StatusBadge({ status }: { status: string }) {
 }
 
 export function Tag({ children, tone = 'bg-slate-100 text-slate-700' }: { children: ReactNode; tone?: string }) {
-  return <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium ${tone}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium ${tone}`}>{children}</span>;
 }
 
 // เลขครุภัณฑ์จริง (อาจารย์: โชว์เลขที่ติดอยู่บนของ ไม่ใช่รหัส ENG)
@@ -82,7 +82,7 @@ export function RealCode({ code, k, n, eng, className = 'font-mono text-[13px] f
     return (
       <span className="inline-flex flex-col items-start gap-0.5">
         <Tag tone="bg-slate-100 text-slate-600">ไม่มีเลขในไฟล์</Tag>
-        <span className="font-mono text-[11px] text-slate-500">รหัสในระบบ {eng}</span>
+        <span className="font-mono text-xs text-slate-500">รหัสในระบบ {eng}</span>
       </span>
     );
   return (
@@ -190,6 +190,16 @@ export const btnPrimary = `${btn} bg-[#2563eb] font-bold text-white shadow-sm ho
 export const btnSoft = `${btn} border border-blue-200 bg-blue-50 text-blue-700 hover:border-blue-300 hover:bg-blue-100`;
 export const btnGhost = `${btn} border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50`;
 export const input = 'min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-3 focus:ring-blue-100';
+
+// หน้าที่บทบาทนี้เข้าไม่ได้: มีหัวข้อใหญ่ (คนใช้โปรแกรมอ่านจอรู้ว่าอยู่หน้าไหน) + กล่องบอกเหตุผล
+export function NoAccess({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <>
+      <PageHeader title={title} />
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-900">{children}</div>
+    </>
+  );
+}
 
 // ข้อความเมื่อทำรายการไม่ผ่านกฎ (ส่งกลับมาทาง ?error=)
 export function ErrorBanner({ error }: { error?: string }) {

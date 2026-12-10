@@ -1,7 +1,7 @@
 // หน้าจัดการอาคาร / ห้อง (เฉพาะเจ้าหน้าที่พัสดุ) · อาจารย์: ชื่ออาคารในไฟล์ไม่ใช่ชื่อจริง ให้เจ้าหน้าที่คณะเพิ่ม/แก้เอง และผูกอาคารกับสาขาที่ดูแล
 // กติกาดู lib/places-admin.ts · คำสั่งอยู่ใน app/place-actions.ts (เช็กสิทธิ์ที่เซิร์ฟเวอร์อีกชั้น)
 import Link from 'next/link';
-import { Card, ErrorBanner, PageHeader, Tag, btnGhost, btnPrimary, input } from '@/components/ui';
+import { Card, ErrorBanner, PageHeader, Tag, btnGhost, btnPrimary, input, NoAccess } from '@/components/ui';
 import { all } from '@/lib/db';
 import { n } from '@/lib/format';
 import { placeEdit, session } from '@/lib/session';
@@ -27,7 +27,7 @@ export default async function ManagePlaces({ searchParams }: { searchParams: Pro
   // พัสดุ = ทุกอาคาร ทุกคำสั่ง · ผู้รับผิดชอบสาขา = เฉพาะอาคารที่สาขาตัวเองดูแล แก้ชื่ออาคาร เพิ่มห้อง แก้ชื่อห้อง (18 พ.ย. 2569)
   const mode = placeEdit(s);
   if (!mode)
-    return <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-900">หน้านี้สำหรับเจ้าหน้าที่พัสดุ และผู้รับผิดชอบสาขา · คนอื่นดูอาคารและห้องได้ที่หน้า "อาคารและห้อง"</div>;
+    return <NoAccess title="จัดการอาคารและห้อง">หน้านี้สำหรับเจ้าหน้าที่พัสดุ และผู้รับผิดชอบสาขา · คนอื่นดูอาคารและห้องได้ที่หน้า "อาคารและห้อง"</NoAccess>;
   const full = mode === 'all';
   const orgs = await all<{ id: number; abbr: string; name: string }>("SELECT id, abbr, name FROM org_units WHERE level = 'branch' AND code <> 'UNK' ORDER BY id");
   const myOrg = full ? undefined : (await all<{ id: number; abbr: string }>('SELECT id, abbr FROM org_units WHERE code = ?', s.branch))[0];
@@ -69,7 +69,7 @@ export default async function ManagePlaces({ searchParams }: { searchParams: Pro
   return (
     <>
       <div className="mb-2 text-sm">
-        <Link href="/locations" className="text-brand-700 hover:underline">
+        <Link href="/locations" className="inline-flex min-h-9 items-center rounded-md text-brand-700 hover:underline">
           ← อาคารและห้อง
         </Link>
       </div>

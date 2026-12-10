@@ -34,7 +34,7 @@ export function FacetChips({ title, facet, items, counts, total, f }: { title: s
           if ((it.code === 'UNK' || it.code === '00') && !c && !on) return null;
           return <Chip key={it.code} href={assetsHref(f, { [facet]: toggled(picked, it.code) || undefined })} on={on} label={it.label} title={it.title} count={c} />;
         })}
-        <span className="ml-1 text-[11px] text-slate-400">กดได้หลาย{title}</span>
+        <span className="ml-1 text-xs text-slate-500">กดได้หลาย{title}</span>
       </div>
     </div>
   );
@@ -45,7 +45,7 @@ function Chip({ href, on, label, title, count, strong }: { href: string; on: boo
     ? 'border-brand-600 bg-brand-600 text-white'
     : count
       ? 'border-slate-200 bg-white text-slate-700 hover:border-brand-600/50'
-      : 'border-dashed border-slate-200 bg-white text-slate-400';
+      : 'border-dashed border-slate-200 bg-white text-slate-500';
   return (
     <Link
       href={href}
@@ -55,7 +55,7 @@ function Chip({ href, on, label, title, count, strong }: { href: string; on: boo
       className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[13px] ${strong ? 'font-semibold' : ''} ${tone}`}
     >
       {on && <Check size={13} strokeWidth={3} aria-hidden />}
-      {label} <span className={on ? 'text-white/80' : 'text-slate-500'}>({n(count)})</span>
+      {label} <span className={on ? 'text-white' : 'text-slate-500'}>({n(count)})</span>
     </Link>
   );
 }

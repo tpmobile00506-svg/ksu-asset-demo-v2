@@ -18,9 +18,12 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
       <ErrorBanner error={error} />
       {(s.role === 'faculty' || s.role === 'univ') && (
         <Card title="เปิดรอบตรวจนับใหม่" className="mb-4">
-          <form action={openRound} className="flex flex-wrap gap-2">
+          <form action={openRound} className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="back" value="/inventory" />
-            <input name="name" defaultValue="ตรวจนับประจำปีงบประมาณ 2569" className={`${input} max-w-md`} />
+            <label className="block w-full max-w-md text-xs text-slate-600">
+              ชื่อรอบ
+              <input name="name" defaultValue="ตรวจนับประจำปีงบประมาณ 2569" className={`${input} mt-1`} />
+            </label>
             <button className={btnPrimary}>เปิดรอบ</button>
           </form>
           <p className="mt-2 text-xs text-slate-500">ทุกชิ้นที่ยังใช้งาน ({n(live)} ชิ้น) อยู่ในรอบ · ชิ้นที่เพิ่ม/แยกหลังเปิดรอบก็ตรวจได้ เพราะรอบตรวจตามทะเบียนปัจจุบัน</p>
@@ -32,7 +35,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
             {rounds.map(r => (
               <li key={r.id} className="flex items-center justify-between py-3">
                 <div>
-                  <Link href={`/inventory/${r.id}`} className="font-medium text-brand-700 hover:underline">
+                  <Link href={`/inventory/${r.id}`} className="py-1 font-medium text-brand-700 hover:underline">
                     {r.name}
                   </Link>
                   <div className="text-xs text-slate-500">

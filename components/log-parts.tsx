@@ -78,11 +78,14 @@ export function TodoState({
       </span>
       {canClose && (
         <details className="mt-1">
-          <summary className="cursor-pointer text-xs text-brand-700">{label}</summary>
-          <form action={closeAssetLogs} className="mt-2 flex flex-wrap gap-2">
+          <summary className="cursor-pointer py-2 text-xs text-brand-700 hover:underline">{label}</summary>
+          <form action={closeAssetLogs} className="mt-2 flex flex-wrap items-end gap-2">
             <input type="hidden" name="ids" value={ids.join(',')} />
             <input type="hidden" name="back" value={back} />
-            <input name="done_note" required minLength={3} maxLength={500} placeholder="ทำอะไรไปแล้ว เช่น หาซากได้แล้ว ส่งเรื่องแทงชำรุด" className={`${input} min-w-0 flex-1`} />
+            <label className="flex min-w-0 flex-1 flex-col text-xs text-slate-600">
+              ทำอะไรไปแล้ว
+              <input name="done_note" required minLength={3} maxLength={500} placeholder="เช่น หาซากได้แล้ว ส่งเรื่องแทงชำรุด" className={`${input} mt-1`} />
+            </label>
             <button className={btnGhost}>ทำแล้ว</button>
           </form>
         </details>
@@ -97,11 +100,14 @@ export function AddLogForm({ assetId, back }: { assetId: number; back: string })
     <form action={addAssetLog} className="space-y-2 text-sm">
       <input type="hidden" name="asset_id" value={assetId} />
       <input type="hidden" name="back" value={back} />
-      <textarea name="text" required minLength={3} maxLength={1000} rows={2} placeholder="เช่น อ.สมชายแจ้งว่าเครื่องนี้ย้ายไปอาคาร 4 แล้ว รอยืนยันห้อง" className={input} />
+      <label className="block text-xs text-slate-600">
+        ข้อความบันทึก
+        <textarea name="text" required minLength={3} maxLength={1000} rows={2} placeholder="เช่น อ.สมชายแจ้งว่าเครื่องนี้ย้ายไปอาคาร 4 แล้ว รอยืนยันห้อง" className={`${input} mt-1`} />
+      </label>
       <fieldset className="flex flex-wrap gap-x-3 gap-y-1">
         <legend className="mb-1 text-xs text-slate-500">ประเภท (ติ๊กได้หลายอัน · ไม่ติ๊ก = ระบบจัดให้)</legend>
         {LOG_TYPES.filter(t => t.key !== 'other' && t.key !== 'entry').map(t => (
-          <label key={t.key} className="inline-flex items-center gap-1.5 text-xs text-slate-700" title={t.help}>
+          <label key={t.key} className="inline-flex items-center gap-1.5 py-1 text-xs text-slate-700" title={t.help}>
             <input type="checkbox" name="types" value={t.key} className="h-3.5 w-3.5" /> {t.label}
           </label>
         ))}

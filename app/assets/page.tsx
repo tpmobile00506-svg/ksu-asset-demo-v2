@@ -69,8 +69,10 @@ export default async function Assets({ searchParams }: { searchParams: Promise<F
           </>
         }
       />
-      <RegisterCardsRow c={cards} f={f} />
-      <Card className="mb-4">
+      {/* มือถือ: ช่องค้นหาขึ้นก่อนการ์ดสรุป จะได้ไม่ต้องเลื่อนหา */}
+      <div className="flex flex-col">
+      <RegisterCardsRow c={cards} f={f} className="order-2 mb-4 md:order-none md:mb-3" />
+      <Card className="order-1 mb-3 md:order-none md:mb-4">
         {/* key: กดการ์ดหรือลิงก์ที่เปลี่ยนตัวกรอง → สร้างฟอร์มใหม่ ช่องต่างๆ จะได้ขึ้นค่าตามที่กรองอยู่จริง */}
         {/* สาขากับหมวดเลือกด้วย chips ด้านล่าง (ได้หลายอัน) · ช่องที่ซ่อนไว้ทำให้กดค้นหาแล้ว chips ที่เลือกยังอยู่ */}
         {/* key ไม่รวมคำค้น: พิมพ์แล้วผลเปลี่ยน ฟอร์มไม่ถูกสร้างใหม่ ช่องค้นหาจึงไม่หลุดโฟกัส */}
@@ -124,6 +126,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<F
         </div>
         <ActiveFilters tags={tags} clearHref="/assets" />
       </Card>
+      </div>
       {/* ผลการค้นอยู่ในการ์ดเดียว (แบบเว็บหลัก): หัวการ์ดมีจำนวน + ปุ่มเปลี่ยนหน้า · ตารางเลื่อนในกรอบของตัวเอง หัวตารางค้างไว้
           · ท้ายการ์ดมีปุ่มเปลี่ยนหน้าอีกชุด จึงไม่ต้องเลื่อนทั้งหน้าลงไปจนสุดเพื่อไปหน้าถัดไป (ผู้ใช้ติ 10 ธ.ค. 2569) */}
       <ScrollCard
@@ -174,7 +177,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<F
                   {a.location ? (
                     <span className="text-slate-700">{placeLabel(a.location)}</span>
                   ) : (
-                    <span className="text-slate-400">{a.location_raw ?? '—'}</span>
+                    <span className="text-slate-500">{a.location_raw ?? '—'}</span>
                   )}
                 </td>
                 {/* จำนวน = ซื้อมาพร้อมกันกี่ชิ้น (ชิ้นในแถวเดียวกันของไฟล์/รายการจัดซื้อ) เพราะ 1 แถว = 1 ชิ้น จำนวนตรงตัวจะเป็น 1 ทุกแถว
@@ -183,10 +186,10 @@ export default async function Assets({ searchParams }: { searchParams: Promise<F
                   {a.piece_count > 1 ? (
                     <>
                       {n(a.piece_count)} ชิ้น
-                      <div className="text-[11px] text-slate-500">ชิ้นที่ {n(a.piece_no)}</div>
+                      <div className="text-xs text-slate-500">ชิ้นที่ {n(a.piece_no)}</div>
                     </>
                   ) : (
-                    <span className="text-slate-400">1 ชิ้น</span>
+                    <span className="text-slate-500">1 ชิ้น</span>
                   )}
                 </td>
                 <td className="tabular px-3 py-2 text-right align-top">{baht(a.cost_satang)}</td>

@@ -69,7 +69,7 @@ export function LiveSearch({ initial, base, className }: { initial?: string; bas
         className={`${className} w-full pl-9 ${pending ? 'pr-28' : q ? 'pr-10' : 'pr-3'} [&::-webkit-search-cancel-button]:hidden`}
       />
       <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-      {pending && <span className="pointer-events-none absolute right-10 top-1/2 -translate-y-1/2 text-xs text-slate-400">กำลังค้น…</span>}
+      {pending && <span className="pointer-events-none absolute right-10 top-1/2 -translate-y-1/2 text-xs text-slate-500">กำลังค้น…</span>}
       {q && (
         <button
           type="button"

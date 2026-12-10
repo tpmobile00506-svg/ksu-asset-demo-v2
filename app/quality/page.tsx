@@ -27,7 +27,7 @@ export default async function Quality({ searchParams }: { searchParams: Promise<
         <Card title="ยังไม่มีข้อมูลจากไฟล์">
           <p className="text-sm text-slate-600">
             ตอนนี้เป็นเว็บเปล่า ยังไม่มีครุภัณฑ์ · นำเข้าไฟล์ "ครุภัณฑ์คงเหลือ" ของงานพัสดุได้ที่หน้า{' '}
-            <Link href="/assets/import" className="font-medium text-brand-700 hover:underline">
+            <Link href="/assets/import" className="py-1 font-medium text-brand-700 hover:underline">
               นำเข้าจาก Excel
             </Link>{' '}
             · ตัวเลขสรุปในหน้านี้มาจากการสร้างข้อมูลทั้งไฟล์ด้วยคำสั่ง npm run etl
@@ -102,7 +102,7 @@ export default async function Quality({ searchParams }: { searchParams: Promise<
             ยืนยันแล้ว (แบบ KSU) <b>{n(years.confirmed)}</b> ชิ้น ที่เหลือเป็นการอนุมาน
           </Solved>
           <details className="mt-2 text-xs text-slate-600">
-            <summary className="cursor-pointer">กฎอ่านปีจากหมายเลข</summary>
+            <summary className="cursor-pointer py-2">กฎอ่านปีจากหมายเลข</summary>
             <ul className="mt-1 space-y-0.5">
               {Object.entries(years.byRule)
                 .sort((a, b) => b[1] - a[1])
@@ -150,7 +150,7 @@ export default async function Quality({ searchParams }: { searchParams: Promise<
               <tbody className="divide-y divide-slate-100">
                 {branches.slice(0, 40).map(b => (
                   <tr key={b.raw || '(ว่าง)'}>
-                    <td className="py-1 pr-2 text-slate-700">{b.raw || <span className="text-slate-400">(ว่าง)</span>}</td>
+                    <td className="py-1 pr-2 text-slate-700">{b.raw || <span className="text-slate-500">(ว่าง)</span>}</td>
                     <td className="py-1 pr-2">
                       {b.code ? (
                         <>
@@ -178,7 +178,7 @@ export default async function Quality({ searchParams }: { searchParams: Promise<
           </ul>
           <Solved>
             โครงสร้าง วิทยาเขต › อาคาร › ห้อง (ไม่มีชั้น เลขห้องบอกอยู่แล้ว) ค้นและตรวจนับตามห้องได้ · ข้อความที่ยังไม่รู้ว่าอยู่ไหน เจ้าหน้าที่ระบุได้ในหน้า{' '}
-            <Link href="/locations/manage#unmatched" className="text-brand-700 hover:underline">
+            <Link href="/locations/manage#unmatched" className="py-1 text-brand-700 hover:underline">
               จัดการอาคารและห้อง
             </Link>
           </Solved>
@@ -212,11 +212,11 @@ export default async function Quality({ searchParams }: { searchParams: Promise<
         className="mt-4"
         right={
           <div className="flex flex-wrap gap-1.5 text-xs">
-            <Link href="/quality" className="text-brand-700 hover:underline">
+            <Link href="/quality" className="py-1 text-brand-700 hover:underline">
               ทั้งหมด
             </Link>
             {Object.entries(issueCount).map(([k, v]) => (
-              <Link key={k} href={`/quality?kind=${k}`} className="text-brand-700 hover:underline">
+              <Link key={k} href={`/quality?kind=${k}`} className="py-1 text-brand-700 hover:underline">
                 · {ISSUE[k]?.label ?? k} {v}
               </Link>
             ))}
@@ -243,7 +243,7 @@ export default async function Quality({ searchParams }: { searchParams: Promise<
                   </td>
                   <td className="py-1.5">
                     {i.asset_id ? (
-                      <Link href={`/assets/${i.asset_id}`} className="hover:text-brand-700 hover:underline">
+                      <Link href={`/assets/${i.asset_id}`} className="py-1 hover:text-brand-700 hover:underline">
                         {i.message}
                       </Link>
                     ) : (
@@ -323,11 +323,11 @@ function ReconCard({ recon }: { recon: Recon[] }) {
                 <tr key={r.sheet} className="align-top">
                   <td className="py-2 pr-3">
                     {r.sheet}
-                    {!r.register && <span className="ml-1 text-xs text-slate-400">(ชำรุด/แปรสภาพ)</span>}
+                    {!r.register && <span className="ml-1 text-xs text-slate-500">(ชำรุด/แปรสภาพ)</span>}
                   </td>
                   <td className="tabular py-2 pr-3 text-right">{baht(file)}</td>
                   <td className="tabular py-2 pr-3 text-right">{baht(r.system)}</td>
-                  <td className={`tabular py-2 pr-3 text-right ${diff ? 'text-amber-800' : 'text-slate-400'}`}>{diff ? baht(diff) : '—'}</td>
+                  <td className={`tabular py-2 pr-3 text-right ${diff ? 'text-amber-800' : 'text-slate-500'}`}>{diff ? baht(diff) : '—'}</td>
                   <td className="py-2 text-xs">
                     {diff === 0 && <div className="text-emerald-700">ตรงทุกสตางค์</div>}
                     {why.map((w, i) => (

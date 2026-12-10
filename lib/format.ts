@@ -34,7 +34,7 @@ export const STATUS: Record<string, { label: string; tone: string }> = {
   pending_disposal: { label: 'รอจำหน่าย', tone: 'bg-orange-50 text-orange-800 ring-orange-200' },
   disposed: { label: 'จำหน่ายแล้ว', tone: 'bg-slate-100 text-slate-600 ring-slate-200' },
   converted: { label: 'แปรสภาพเป็นวัสดุฝึก', tone: 'bg-slate-100 text-slate-600 ring-slate-200' },
-  cancelled: { label: 'ยกเลิก (บันทึกผิด)', tone: 'bg-slate-100 text-slate-500 ring-slate-300 line-through' },
+  cancelled: { label: 'ยกเลิก (บันทึกผิด)', tone: 'bg-slate-100 text-slate-600 ring-slate-300 line-through' },
 };
 export const COST_SOURCE: Record<string, string> = {
   row: 'ราคาตามแถวในไฟล์',

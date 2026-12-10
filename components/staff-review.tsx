@@ -283,7 +283,7 @@ export default function StaffReview({ staff, fileName, decisions, pending, onOve
 }
 
 function Pill({ tone, children }: { tone: string; children: React.ReactNode }) {
-  return <span className={`inline-flex rounded-md px-1.5 py-0.5 text-[11px] font-medium ${tone}`}>{children}</span>;
+  return <span className={`inline-flex rounded-md px-1.5 py-0.5 text-xs font-medium ${tone}`}>{children}</span>;
 }
 
 function BlockItem({ b, value, disabled, onChange }: { b: Block; value: RowOverride; disabled: boolean; onChange: (v: RowOverride) => void }) {

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ConfirmButton } from '@/components/confirm-button';
 import { Card, CountChip, ErrorBanner, PageHeader, RealCode, ScrollCard, TablePager, Tag, btnGhost, btnSoft, input } from '@/components/ui';
 import { REAL_COLS, REAL_JOIN } from '@/lib/queries';
 import { all } from '@/lib/db';
@@ -87,21 +88,21 @@ export default async function Disposals({ searchParams }: { searchParams: Promis
                 const t = cell(y);
                 return (
                   <tr key={y} className={year === y ? 'bg-brand-50' : ''}>
-                    <td className="py-1.5 pr-3">
-                      <Link href={href(stage, y)} className="font-semibold text-brand-700 hover:underline">
+                    <td className="py-0.5 pr-3">
+                      <Link href={href(stage, y)} className="inline-flex min-h-8 items-center font-semibold text-brand-700 hover:underline">
                         {yearLabel(y)}
                       </Link>
                     </td>
                     {STAGES.map(st => {
                       const c = cell(y, st);
                       return (
-                        <td key={st} className="tabular py-1.5 pr-3 text-right">
+                        <td key={st} className="tabular py-0.5 pr-3 text-right">
                           {c.n ? (
-                            <Link href={href(st, y)} className="hover:underline">
+                            <Link href={href(st, y)} className="inline-flex min-h-8 min-w-8 items-center justify-end rounded-md px-1.5 hover:bg-brand-50 hover:underline">
                               {n(c.n)}
                             </Link>
                           ) : (
-                            <span className="text-slate-300">–</span>
+                            <span className="text-slate-500">–</span>
                           )}
                         </td>
                       );
@@ -125,7 +126,7 @@ export default async function Disposals({ searchParams }: { searchParams: Promis
       </Card>
 
       <div className="my-4 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-slate-500">แสดงปีงบ:</span>
+        <span className="text-slate-600">แสดงปีงบ:</span>
         {['all', ...years].map(y => (
           <Link
             key={y}
@@ -146,7 +147,7 @@ export default async function Disposals({ searchParams }: { searchParams: Promis
               href={href(st, year)}
               className={`rounded-xl border p-3 ${stage === st ? 'border-brand-600 bg-brand-50' : 'border-slate-200 bg-white hover:bg-slate-50'}`}
             >
-              <div className="text-xs text-slate-500">{st === 'cancelled' ? 'ปิดเรื่อง' : `ขั้นที่ ${i + 1}`}</div>
+              <div className="text-xs text-slate-600">{st === 'cancelled' ? 'ปิดเรื่อง' : `ขั้นที่ ${i + 1}`}</div>
               <div className="font-semibold">{st === 'cancelled' ? 'ซ่อมได้' : DISPOSAL_STAGE[st]}</div>
               <div className="tabular text-sm text-slate-700">
                 {n(c.n)} ชิ้น · {baht(c.v)}
@@ -179,7 +180,7 @@ export default async function Disposals({ searchParams }: { searchParams: Promis
             <li key={c.id} className="grid gap-3 px-5 py-3 hover:bg-slate-50/60 lg:grid-cols-[1fr_auto] lg:items-center">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link href={`/assets/${c.asset_id}`} className="hover:underline">
+                  <Link href={`/assets/${c.asset_id}`} className="py-1 hover:underline">
                     <RealCode code={c.legacy} k={c.real_k} n={c.real_n} eng={c.asset_code} className="font-mono text-sm font-semibold text-brand-700" />
                   </Link>
                   <Tag>{c.abbr}</Tag>
@@ -189,7 +190,7 @@ export default async function Disposals({ searchParams }: { searchParams: Promis
                 </div>
                 <div className="mt-0.5 text-sm">{c.name}</div>
                 <div className="mt-0.5 text-xs text-slate-600">
-                  ราคาทุน {baht(c.cost_satang)} บาท · {c.reason ?? <span className="text-slate-400">ไม่ได้ระบุอาการ</span>}
+                  ราคาทุน {baht(c.cost_satang)} บาท · {c.reason ?? <span className="text-slate-500">ไม่ได้ระบุอาการ</span>}
                   {c.committee_result && ` · มติ: ${c.committee_result}`}
                   {c.reporter && ` · แจ้งโดย ${c.reporter}`}
                 </div>
@@ -210,7 +211,13 @@ export default async function Disposals({ searchParams }: { searchParams: Promis
                     </select>
                   )}
                   {stage !== 'reported' && <input name="doc_ref" placeholder="เลขหนังสือ" className={`${input} w-32`} />}
-                  <button className={btnSoft}>{stage === 'reported' ? 'ส่งคณะกรรมการ' : stage === 'committee' ? 'เห็นควรจำหน่าย' : 'บันทึกจำหน่าย'}</button>
+                  {stage === 'approved' ? (
+                    <ConfirmButton message="บันทึกว่าจำหน่ายแล้ว? ของชิ้นนี้จะออกจากทะเบียนที่ใช้อยู่" className={btnSoft}>
+                      บันทึกจำหน่าย
+                    </ConfirmButton>
+                  ) : (
+                    <button className={btnSoft}>{stage === 'reported' ? 'ส่งคณะกรรมการ' : 'เห็นควรจำหน่าย'}</button>
+                  )}
                   {stage === 'committee' && (
                     <button name="decision" value="repairable" className={btnGhost}>
                       ซ่อมได้

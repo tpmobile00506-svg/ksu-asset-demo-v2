@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { Camera, MapPin } from 'lucide-react';
+import { ConfirmButton } from '@/components/confirm-button';
 import { notFound } from 'next/navigation';
 import { Card, ErrorBanner, PageHeader, RealCode, btnGhost, btnSoft } from '@/components/ui';
 import { REAL_COLS, REAL_JOIN } from '@/lib/queries';
@@ -69,7 +71,9 @@ export default async function Round({ params, searchParams }: { params: Promise<
             <form action={closeRound}>
               <input type="hidden" name="id" value={id} />
               <input type="hidden" name="back" value={`/inventory/${id}`} />
-              <button className={btnGhost}>ปิดรอบ</button>
+              <ConfirmButton message="ปิดรอบตรวจนับนี้? ปิดแล้วจะสแกนเพิ่มในรอบนี้ไม่ได้ และเปิดรอบเดิมกลับมาไม่ได้" className={btnGhost}>
+                ปิดรอบ
+              </ConfirmButton>
             </form>
           )
         }
@@ -122,8 +126,8 @@ export default async function Round({ params, searchParams }: { params: Promise<
                   </Link>
                   <span className={r.result === 'found' ? 'text-emerald-700' : r.result === 'missing' ? 'text-rose-700' : 'text-amber-700'}>
                     {r.result === 'found' ? 'พบ' : r.result === 'missing' ? 'ไม่พบ' : 'ชำรุด'}
-                    {r.lat ? ' 📍' : ''}
-                    {r.photo ? ' 📷' : ''}
+                    {r.lat ? <MapPin size={13} className="ml-1 inline align-[-2px]" role="img" aria-label="มีพิกัด GPS" /> : null}
+                    {r.photo ? <Camera size={13} className="ml-1 inline align-[-2px]" role="img" aria-label="มีรูปถ่าย" /> : null}
                   </span>
                 </li>
               ))}

@@ -20,11 +20,11 @@ function Card({ href, active, icon, tone, text = 'text-slate-900', subText = 'te
       aria-current={active ? 'true' : undefined}
       className={`flex min-w-0 items-center gap-3 rounded-xl border bg-white px-3 py-2.5 shadow-sm transition hover:border-brand-300 ${active ? 'border-brand-600 ring-2 ring-brand-100' : 'border-slate-200'}`}
     >
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${tone}`}>{icon}</span>
+      <span className={`hidden h-9 w-9 shrink-0 items-center justify-center rounded-full sm:flex ${tone}`}>{icon}</span>
       <span className="min-w-0">
         <span className="block text-xs font-medium text-slate-600">{title}</span>
         <span className={`block text-lg font-bold leading-tight ${text}`}>{value}</span>
-        <span className={`block truncate text-[11px] ${subText}`}>{sub}</span>
+        <span className={`block truncate text-xs ${subText}`}>{sub}</span>
       </span>
     </Link>
   );
@@ -38,7 +38,7 @@ export function RegisterCardsRow({ c, f, className = 'mb-3' }: { c: RegisterCard
   // คำขอ: มีแต่คำขอโอน/ย้าย → หน้าโอน/ย้าย · อื่นๆ → หน้าจำหน่ายที่ขั้นคณะกรรมการตรวจสอบ
   const waitingHref = c.moves && !c.disposals ? '/movements' : '/disposals?stage=committee';
   return (
-    <div className={`${className} grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4`} aria-label="สรุปตามที่ค้น">
+    <div className={`${className} grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-4`} aria-label="สรุปตามที่ค้น">
       <Card
         href={toggle('live')}
         active={f.status === 'live'}
