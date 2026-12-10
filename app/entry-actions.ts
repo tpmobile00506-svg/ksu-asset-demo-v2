@@ -1,6 +1,5 @@
 'use server';
 // คำสั่งเพิ่ม / นำเข้า / แก้ไข / ยกเลิกครุภัณฑ์ · เฉพาะพัสดุคณะและพัสดุมหาวิทยาลัย · ไม่ต้องอนุมัติ แต่เขียนประวัติทุกครั้ง
-import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import ExcelJS from 'exceljs';
@@ -11,6 +10,7 @@ import { checkBatch, checkLine, parseMoney, rowsToInputs, TEMPLATE_COLUMNS, TEMP
 import { applyEdit, cancelAssets, entryContext, insertPlans, repriceAcquisition, restoreAsset, type Created } from '@/lib/asset-entry';
 import { moveDirect, PHOTO_MAX, PHOTO_TYPES, removePhoto, savePhoto, setLineProject } from '@/lib/asset-edit';
 import { one } from '@/lib/db';
+import { getFile, importName, purgePendingImports, putFile, renameFile } from '@/lib/files';
 import { readWorkbookBuffer } from '@/etl/read';
 import { isStaffWorkbook } from '@/lib/staff-match';
 import { checkStaff, commitStaff, type StaffCheck } from '@/lib/staff-import';
@@ -67,8 +67,8 @@ export async function createFromForm(input: LineInput): Promise<FormResult> {
 
 // ---------- นำเข้าจาก Excel: ตรวจก่อน แล้วค่อยกดนำเข้า (ทั้งไฟล์ครั้งเดียว) ----------
 // รับ 2 แบบ: แม่แบบของระบบ (template) · ไฟล์ "ครุภัณฑ์คงเหลือ" แบบของเจ้าหน้าที่ทั้งไฟล์ (staff: เพิ่มเฉพาะแถวใหม่)
-const IMPORT_DIR = path.join(process.cwd(), 'data', 'uploads', 'imports');
-const MAX_BYTES = 5 * 1024 * 1024;
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const MAX_BYTES = 4 * 1024 * 1024; // บน Vercel ส่งไฟล์ได้ไม่เกิน 4.5 MB ต่อครั้ง
 const MAX_ROWS = 2000;
 export type CheckResult = {
   kind: 'template' | 'staff';
@@ -124,7 +124,7 @@ export async function checkUpload(form: FormData): Promise<CheckResult> {
     if (!file || typeof file !== 'object' || !('arrayBuffer' in file) || file.size === 0) return empty('เลือกไฟล์ Excel (.xlsx)');
     const fileName = path.basename(file.name).slice(0, 120);
     if (!/\.xlsx$/i.test(fileName)) return empty('รับเฉพาะไฟล์ .xlsx (ถ้าเป็น .xls ให้บันทึกเป็น .xlsx ก่อน)', fileName);
-    if (file.size > MAX_BYTES) return empty('ไฟล์ใหญ่เกิน 5 MB', fileName);
+    if (file.size > MAX_BYTES) return empty('ไฟล์ใหญ่เกิน 4 MB', fileName);
     const buf = Buffer.from(await file.arrayBuffer());
     let parsed: Awaited<ReturnType<typeof readTemplate>> | null = null;
     let sheets;
@@ -136,11 +136,9 @@ export async function checkUpload(form: FormData): Promise<CheckResult> {
     }
     // เก็บไฟล์ไว้ให้ขั้น "นำเข้า" อ่านซ้ำ (ตรวจใหม่อีกรอบก่อนบันทึกจริง)
     const token = randomBytes(16).toString('hex');
-    fs.mkdirSync(IMPORT_DIR, { recursive: true });
-    // ไฟล์ที่ตรวจแล้วแต่ไม่ได้นำเข้าเกิน 1 วัน ลบทิ้ง (ไฟล์ที่นำเข้าแล้ว .done เก็บไว้เป็นหลักฐาน)
-    for (const f of fs.readdirSync(IMPORT_DIR))
-      if (/^[a-f0-9]{32}\.xlsx$/.test(f) && Date.now() - fs.statSync(path.join(IMPORT_DIR, f)).mtimeMs > 86_400_000) fs.rmSync(path.join(IMPORT_DIR, f));
-    fs.writeFileSync(path.join(IMPORT_DIR, `${token}.xlsx`), buf);
+    // เก็บในฐานข้อมูล (บน Vercel เขียนดิสก์ไม่ได้) · ไฟล์ที่ตรวจแล้วแต่ไม่ได้นำเข้าเกิน 1 วัน ลบทิ้ง
+    await purgePendingImports();
+    await putFile(importName(token), XLSX_MIME, buf);
     return parsed ? await summarize(token, fileName, parsed.inputs, parsed.headerError) : summarizeStaff(token, fileName, await checkStaff(sheets));
   } catch (e: any) {
     return empty(e?.message ?? 'ตรวจไฟล์ไม่สำเร็จ');
@@ -161,14 +159,14 @@ function cleanDecisions(x: unknown): Record<string, string> {
   for (const [k, v] of Object.entries(x).slice(0, 3000)) if (k.length <= 220 && typeof v === 'string' && v.length <= 40) out[k] = v;
   return out;
 }
-const tokenFile = (token: string) => path.join(IMPORT_DIR, `${token}.xlsx`);
 // ตรวจใหม่ด้วยประเภทแถวที่เจ้าหน้าที่เปลี่ยน (ไฟล์เดิมที่อัปโหลดไว้ ยังไม่บันทึกอะไร)
 export async function recheckUpload(token: string, fileName: string, overrides: unknown): Promise<CheckResult> {
   const empty = (msg: string): CheckResult => ({ kind: 'staff', staff: null, ok: false, token: null, fileName, headerError: msg, rows: 0, pieces: 0, total: 0, errors: 1, warnings: 0, problems: [], lines: [] });
   try {
     await manager();
-    if (!/^[a-f0-9]{32}$/.test(token) || !fs.existsSync(tokenFile(token))) return empty('ไม่พบไฟล์ที่ตรวจไว้ อัปโหลดใหม่');
-    const sheets = await readWorkbookBuffer(fs.readFileSync(tokenFile(token)));
+    const saved = /^[a-f0-9]{32}$/.test(token) ? await getFile(importName(token)) : null;
+    if (!saved) return empty('ไม่พบไฟล์ที่ตรวจไว้ อัปโหลดใหม่');
+    const sheets = await readWorkbookBuffer(saved.bytes);
     if (!isStaffWorkbook(sheets)) return empty('ไฟล์นี้ไม่ใช่ไฟล์แบบงานพัสดุ');
     return summarizeStaff(token, fileName, await checkStaff(sheets, cleanOverrides(overrides)));
   } catch (e: any) {
@@ -179,16 +177,14 @@ export async function commitUpload(token: string, fileName: string, opts?: { ove
   try {
     const s = await manager();
     if (!/^[a-f0-9]{32}$/.test(token)) return { ok: false, message: 'ไม่พบไฟล์ที่ตรวจไว้ อัปโหลดใหม่', created: [], check: null };
-    const file = path.join(IMPORT_DIR, `${token}.xlsx`);
-    const work = path.join(IMPORT_DIR, `${token}.working.xlsx`);
+    const file = importName(token);
+    const work = importName(token, '.working');
+    const done = importName(token, '.done');
     // จองไฟล์ก่อน (เปลี่ยนชื่อได้ครั้งเดียว) กันกดนำเข้าซ้ำ 2 ครั้งแล้วได้ของซ้ำ
-    try {
-      fs.renameSync(file, work);
-    } catch {
+    if (!(await renameFile(file, work)))
       return { ok: false, message: 'ไฟล์นี้นำเข้าไปแล้วหรือกำลังนำเข้า · ถ้าจะนำเข้าใหม่ให้อัปโหลดอีกครั้ง', created: [], check: null };
-    }
     try {
-      const buf = fs.readFileSync(work);
+      const buf = (await getFile(work))!.bytes;
       const sheets = await readWorkbookBuffer(buf);
       if (isStaffWorkbook(sheets)) {
         const overrides = cleanOverrides(opts?.overrides);
@@ -197,31 +193,31 @@ export async function commitUpload(token: string, fileName: string, opts?: { ove
         try {
           created = await commitStaff(sheets, fileName, s.label, overrides, cleanDecisions(opts?.decisions));
         } catch (e: any) {
-          fs.renameSync(work, file);
+          await renameFile(work, file);
           return { ok: false, message: e?.message ?? 'นำเข้าไม่สำเร็จ', created: [], check };
         }
         if (!created.length) {
-          fs.renameSync(work, file);
+          await renameFile(work, file);
           return { ok: false, message: 'ไม่มีของใหม่ในไฟล์ (ทุกแถวมีในระบบแล้ว)', created: [], check };
         }
-        fs.renameSync(work, path.join(IMPORT_DIR, `${token}.done.xlsx`));
+        await renameFile(work, done);
         revalidatePath('/', 'layout');
         return { ok: true, message: 'นำเข้าแล้ว', created, check };
       }
       const parsed = await readTemplate(buf);
       const check = await summarize(token, fileName, parsed.inputs, parsed.headerError);
       if (!check.ok) {
-        fs.renameSync(work, file);
+        await renameFile(work, file);
         return { ok: false, message: 'ไฟล์มีแถวที่ต้องแก้ (ข้อมูลในระบบอาจเปลี่ยนตั้งแต่ตอนตรวจ)', created: [], check };
       }
       const r = checkBatch(parsed.inputs, await entryContext(parsed.inputs));
       const stamp = new Date().toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'short' });
       const created = await insertPlans(r.plans, { sheet: `นำเข้า ${path.basename(fileName, '.xlsx')} (${stamp})`, byRow: true }, s.label);
-      fs.renameSync(work, path.join(IMPORT_DIR, `${token}.done.xlsx`));
+      await renameFile(work, done);
       revalidatePath('/', 'layout');
       return { ok: true, message: 'นำเข้าแล้ว', created, check };
     } catch (e) {
-      if (fs.existsSync(work)) fs.renameSync(work, file);
+      await renameFile(work, file);
       throw e;
     }
   } catch (e: any) {

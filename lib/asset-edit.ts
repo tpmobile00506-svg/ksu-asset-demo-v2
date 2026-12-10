@@ -1,10 +1,9 @@
 // หน้าแก้ไขแบบใหม่ (ขั้น 4 · 17 พ.ย. 2569): โครงการ · สาขา/ห้อง/ผู้ถือครอง (แบบ ข) · รูป 1 รูป
 // ชื่อ หมวด หน่วยนับ เลขจริง การได้มา ราคา ยกเลิก ใช้ของเดิมใน lib/asset-entry.ts
 // แบบ ข (ผู้ใช้เลือก): เจ้าหน้าที่พัสดุเปลี่ยนสาขา ห้อง ผู้ถือครองได้เลย ไม่ต้องรออนุมัติ แต่ลงประวัติการย้ายทุกครั้ง
-import fs from 'node:fs';
-import path from 'node:path';
 import sharp from 'sharp';
 import { all, insert, one, run, tx } from './db';
+import { deleteFile, putFile } from './files';
 
 const now = () => new Date().toISOString();
 async function audit(actor: string, action: string, assetId: number, detail: unknown) {
@@ -15,7 +14,6 @@ const need = (ok: unknown, message: string) => {
 };
 export const PHOTO_MAX = 4 * 1024 * 1024; // อาจารย์: รูปละไม่เกิน 4 MB
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const UPLOADS = () => path.join(process.cwd(), 'data', 'uploads');
 
 // ข้อมูลประกอบหน้าแก้ไข
 export async function editExtras(id: number) {
@@ -142,9 +140,8 @@ export async function photoWebp(file: File): Promise<Buffer> {
 // หน้าเพิ่มครุภัณฑ์: รูปร่วมของรายการจัดซื้อที่เพิ่งเพิ่ม (ยังไม่มีรูปเดิม) · ลงประวัติที่ชิ้นแรกของรายการ
 export async function setNewLinePhoto(acquisitionId: number, buf: Buffer, actor: string) {
   const first = await one<{ id: number | null }>('SELECT MIN(id) AS id FROM assets WHERE acquisition_id = ?', acquisitionId);
-  fs.mkdirSync(UPLOADS(), { recursive: true });
   const name = `line-${acquisitionId}-${Date.now()}.webp`;
-  fs.writeFileSync(path.join(UPLOADS(), name), buf);
+  await putFile(name, 'image/webp', buf);
   await tx(async () => {
     await run('UPDATE acquisitions SET photo = ? WHERE id = ?', name, acquisitionId);
     if (first?.id) await audit(actor, 'เพิ่มรูป', first.id, { scope: 'line', bytes: buf.length });
@@ -157,16 +154,15 @@ export async function savePhoto(assetId: number, file: File, scope: 'piece' | 'l
     assetId,
   );
   need(a, 'ไม่พบครุภัณฑ์');
-  fs.mkdirSync(UPLOADS(), { recursive: true });
   const name = scope === 'piece' ? `asset-${assetId}-${Date.now()}.webp` : `line-${a!.acquisition_id}-${Date.now()}.webp`;
-  fs.writeFileSync(path.join(UPLOADS(), name), buf);
+  await putFile(name, 'image/webp', buf);
   const old = scope === 'piece' ? a!.photo : a!.line_photo;
   await tx(async () => {
     if (scope === 'piece') await run('UPDATE assets SET photo = ? WHERE id = ?', name, assetId);
     else await run('UPDATE acquisitions SET photo = ? WHERE id = ?', name, a!.acquisition_id);
     await audit(actor, old ? 'เปลี่ยนรูป' : 'เพิ่มรูป', assetId, { scope, bytes: buf.length });
   });
-  if (old) fs.rmSync(path.join(UPLOADS(), old), { force: true }); // รูปเดิมลบทิ้ง ประวัติยังบอกว่าใครเปลี่ยนเมื่อไร
+  if (old) await deleteFile(old); // รูปเดิมลบทิ้ง ประวัติยังบอกว่าใครเปลี่ยนเมื่อไร
   return buf.length;
 }
 export async function removePhoto(assetId: number, actor: string) {
@@ -176,5 +172,5 @@ export async function removePhoto(assetId: number, actor: string) {
     await run('UPDATE assets SET photo = NULL WHERE id = ?', assetId);
     await audit(actor, 'เอารูปออก', assetId, { scope: 'piece' });
   });
-  fs.rmSync(path.join(UPLOADS(), a!.photo!), { force: true });
+  await deleteFile(a!.photo!);
 }

@@ -5,7 +5,7 @@ import RoleSwitcher from '@/components/role-switcher';
 import { UserRound } from 'lucide-react';
 import SmoothScroll from '@/components/smooth-scroll';
 import { ROLES, ROLE_ORDER, session } from '@/lib/session';
-import { all } from '@/lib/db';
+import { all, one } from '@/lib/db';
 
 export const metadata: Metadata = {
   title: 'ระบบครุภัณฑ์ · คณะวิศวกรรมศาสตร์และเทคโนโลยีอุตสาหกรรม',
@@ -17,6 +17,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const s = await session();
   const branches = await all<{ code: string; abbr: string; name: string }>("SELECT code, abbr, name FROM org_units WHERE level = 'branch' AND code <> 'UNK' ORDER BY id");
   const holders = (await all<{ custodian: string }>('SELECT DISTINCT custodian FROM assets WHERE custodian IS NOT NULL ORDER BY custodian')).map(r => r.custodian);
+  // ฐานข้อมูลที่สร้างด้วย npm run db:sample (เว็บออนไลน์ให้คนอื่นดู) บอกว่าเป็นข้อมูลจำลอง ไม่ใช่ไฟล์ของคณะ
+  const sample = !!(await one("SELECT 1 FROM audit_log WHERE entity = 'etl' AND action = 'สร้างข้อมูลจำลอง'"));
   // โครงหน้าแบบเว็บหลัก: เมนูข้าง #101f3c มีโลโก้คณะ + การ์ดผู้ใช้ด้านล่าง · หัวเว็บสีกรมท่า #0f172a สูง 64px
   return (
     <html lang="th">
@@ -50,7 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <div className="mt-0.5 text-xs leading-snug text-slate-300">{ROLES[s.role].can.join(' · ')}</div>
                 </div>
               </div>
-              <div className="px-1 pt-2 text-xs leading-relaxed text-slate-400">ข้อมูลจากไฟล์ "ครุภัณฑ์คงเหลือ ณ 30 ก.ย. 2569" (ส่ง 29 ต.ค. 69)</div>
+              <div className="px-1 pt-2 text-xs leading-relaxed text-slate-400">{sample ? 'ข้อมูลจำลองสำหรับทดลองใช้ ไม่ใช่ข้อมูลจริงของคณะ' : 'ข้อมูลจากไฟล์ "ครุภัณฑ์คงเหลือ ณ 30 ก.ย. 2569" (ส่ง 29 ต.ค. 69)'}</div>
             </div>
           </aside>
           <div className="flex min-w-0 flex-1 flex-col">

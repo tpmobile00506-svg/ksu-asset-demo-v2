@@ -1,11 +1,10 @@
 'use server';
 // คำสั่งบันทึกของเดโม: ทุกคำสั่งเขียนประวัติ (audit_log) และตรวจสิทธิ์ตามบทบาทก่อนเสมอ
-import fs from 'node:fs';
-import path from 'node:path';
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { all, insert, one, run, tx } from '@/lib/db';
+import { putFile } from '@/lib/files';
 import { ROLES, branchScoped, canCheck, canRequest, canSetup, session, type RoleKey, type Session } from '@/lib/session';
 import { damageYearChoices } from '@/lib/format';
 import { REAL_COLS, REAL_JOIN } from '@/lib/queries';
@@ -268,12 +267,10 @@ export async function recordCheck(form: FormData): Promise<{ ok: boolean; messag
     let photo: string | null = null;
     const file = form.get('photo');
     if (file && typeof file === 'object' && 'size' in file && file.size > 0) {
-      need(file.size <= 6 * 1024 * 1024, 'รูปต้องไม่เกิน 6 MB');
-      need(/^image\//.test(file.type), 'ไฟล์ต้องเป็นรูปภาพ');
-      const dir = path.join(process.cwd(), 'data', 'uploads');
-      fs.mkdirSync(dir, { recursive: true });
+      need(file.size <= 4 * 1024 * 1024, 'รูปต้องไม่เกิน 4 MB'); // บน Vercel ส่งไฟล์ได้ไม่เกิน 4.5 MB ต่อครั้ง
+      need(/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(file.type), 'ไฟล์ต้องเป็นรูป JPG PNG WEBP หรือ HEIC');
       photo = `check-${roundId}-${assetId}-${Date.now()}.${file.type.split('/')[1]?.replace(/[^a-z]/g, '') || 'jpg'}`;
-      fs.writeFileSync(path.join(dir, photo), Buffer.from(await file.arrayBuffer()));
+      await putFile(photo, file.type, Buffer.from(await file.arrayBuffer())); // เก็บในฐานข้อมูล (บน Vercel เขียนดิสก์ไม่ได้)
     }
     const lat = Number(form.get('lat')) || null;
     const lng = Number(form.get('lng')) || null;

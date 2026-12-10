@@ -16,10 +16,25 @@ cp .env.example .env # แล้วแก้ DATABASE_URL ให้ชี้ฐ�
 npm run db:deploy    # สร้างตาราง
 npm run etl          # อ่านไฟล์ Excel ใน data/source → ฐานข้อมูล (รันซ้ำได้ ล้างข้อมูลที่ทดลองกดไว้)
 npm run db:empty     # หรือ: ฐานข้อมูลว่าง ไม่ต้องมีไฟล์ Excel
+npm run db:sample    # หรือ: ข้อมูลจำลอง 10 ชิ้น 2 อาคาร (สำหรับเว็บออนไลน์ให้คนอื่นดู ไม่มีข้อมูลจริง)
 npm run dev          # เปิด http://127.0.0.1:3200
 npm test             # เทสต์กฎแปลงข้อมูล + ค่าเสื่อม (ค่าที่คาดหวังคิดมือ)
 npm run typecheck
 ```
+
+## เปิดบนเว็บ (Vercel + Neon)
+
+ใช้ฐานข้อมูล Neon แยกของเดโมนี้เอง (ไม่ใช้ร่วมกับเว็บหลัก) · ไฟล์ที่อัปโหลด (รูป · Excel ที่รอนำเข้า) เก็บในตาราง `stored_files` ในฐานข้อมูล เพราะบน Vercel เขียนดิสก์ไม่ได้
+
+1. สร้างโปรเจกต์ใหม่ใน Neon แล้วคัดลอก connection string
+2. ในเครื่อง ใส่ข้อมูลลงฐานข้อมูลนั้น:
+   ```bash
+   DATABASE_URL="<connection string ของ Neon>" npm run db:deploy
+   DATABASE_URL="<connection string ของ Neon>" npm run db:sample
+   ```
+3. Vercel → Add New Project → เลือก repo นี้ → Environment Variables ใส่ `DATABASE_URL` → Deploy (ค่าอื่นใช้ค่าเริ่มต้นได้)
+
+ข้อจำกัดบนเว็บ: ไม่มีระบบล็อกอิน ใครมีลิงก์ก็เลือกบทบาทและแก้ข้อมูลได้ (ข้อมูลจำลอง รัน `db:sample` ใหม่เพื่อล้างกลับ) · ไฟล์ที่อัปโหลดต้องไม่เกิน 4 MB
 
 ## โครงสร้าง
 

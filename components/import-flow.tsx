@@ -126,7 +126,7 @@ export default function ImportFlow() {
               <div className="rounded-xl border-2 border-brand-600 bg-brand-50/40 p-4 text-sm">
                 <div className="font-semibold text-slate-900">อัปโหลดไฟล์ Excel</div>
                 <p className="mt-1 text-slate-600">
-                  ใช้<b>ไฟล์ครุภัณฑ์คงเหลือของงานพัสดุทั้งไฟล์</b>ได้เลย ระบบหาเองว่าแถวไหนเป็นของใหม่ · ของที่มีแล้วไม่แตะ · .xlsx ไม่เกิน 5 MB · ตรวจก่อน ยังไม่บันทึกอะไร
+                  ใช้<b>ไฟล์ครุภัณฑ์คงเหลือของงานพัสดุทั้งไฟล์</b>ได้เลย ระบบหาเองว่าแถวไหนเป็นของใหม่ · ของที่มีแล้วไม่แตะ · .xlsx ไม่เกิน 4 MB · ตรวจก่อน ยังไม่บันทึกอะไร
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <input ref={fileRef} type="file" accept=".xlsx" aria-label="ไฟล์ Excel" className="max-w-full text-sm file:mr-2 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:ring-1 file:ring-slate-300" />

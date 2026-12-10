@@ -355,3 +355,10 @@ model repairs {
 
   @@index([asset_id], map: "repairs_asset")
 }
+
+model stored_files {
+  name       String @id
+  mime       String
+  bytes      Bytes
+  created_at String
+}
